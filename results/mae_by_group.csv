@@ -1,0 +1,33 @@
+group by,group,n,CV MAE ($),95% CI,median rent ($),MAE as % of median rent,small group
+agency,Orange County Sheriff's Office,1833,235,$221 to $249,2150,10.9,False
+agency,Orlando Police Department,1168,220,$204 to $236,1750,12.5,False
+agency,Apopka Police Department,302,474,$440 to $506,2388,19.8,False
+agency,Winter Garden Police Department,77,245,$188 to $312,2180,11.2,False
+agency,Winter Park Police Department,56,600,$388 to $844,2200,27.3,False
+agency,Ocoee Police Department,52,202,$156 to $256,2483,8.1,False
+agency,Maitland Police Department,28,169,$125 to $222,1710,9.9,True
+agency,Belle Isle Police Department,9,157,$83 to $250,2010,7.8,True
+agency,Eatonville Police Department,6,285,$167 to $393,1622,17.5,True
+agency,Oakland Police Department,5,382,$270 to $495,2540,15.1,True
+agency,Windermere Police Department,5,322,$203 to $408,3350,9.6,True
+agency,Edgewood Police Department,2,146,$121 to $171,1598,9.1,True
+city,Orlando,2633,223,$212 to $233,1890,11.8,False
+city,Apopka,343,444,$412 to $477,2332,19.1,False
+city,Winter Garden,253,241,$200 to $286,2865,8.4,False
+city,Winter Park,115,398,$285 to $537,1763,22.6,False
+city,Windermere,89,425,$316 to $549,2950,14.4,False
+city,Ocoee,48,187,$142 to $235,2500,7.5,False
+city,Maitland,28,196,$147 to $253,1732,11.3,True
+city,Belle Isle,9,157,$83 to $253,2010,7.8,True
+city,Mount Dora,8,179,$89 to $286,2498,7.2,True
+city,Oakland,6,378,$288 to $473,2520,15.0,True
+city,Gotha,3,210,$121 to $387,2049,10.2,True
+city,Zellwood,3,152,$53 to $332,3290,4.6,True
+city,Eatonville,2,216,$41 to $392,1662,13.0,True
+city,Conway,1,185,$nan to $nan,995,18.6,True
+city,Kissimmee,1,28,$nan to $nan,1439,1.9,True
+city,Pine Castle,1,176,$nan to $nan,925,19.0,True
+property_type,house,1375,302,$282 to $325,2500,12.1,False
+property_type,condo,935,182,$167 to $199,1600,11.4,False
+property_type,apartment,728,316,$295 to $339,1700,18.6,False
+property_type,townhouse,505,174,$160 to $188,2450,7.1,False

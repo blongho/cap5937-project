@@ -1,0 +1,19 @@
+,mean |SHAP| (log rent),≈ typical % effect,direction (corr of value with SHAP)
+sqft,0.115,12.225,0.957
+beds,0.077,8.027,0.958
+zip (target-encoded),0.044,4.527,0.917
+baths,0.042,4.275,0.967
+year_built,0.032,3.225,0.635
+type=house,0.018,1.777,0.92
+dist_downtown_km,0.015,1.52,0.222
+dist_ucf_km,0.014,1.422,0.588
+lot_size,0.013,1.356,0.086
+lon,0.01,0.995,-0.291
+lat,0.008,0.765,-0.589
+dist_grocery_km,0.007,0.694,0.468
+property_per_1000,0.006,0.587,0.8
+type=condo,0.006,0.579,-0.915
+violent_per_1000,0.004,0.395,0.172
+type=apartment,0.004,0.388,-0.779
+sqft_missing,0.002,0.206,-0.694
+type=townhouse,0.001,0.118,-0.41

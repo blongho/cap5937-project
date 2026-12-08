@@ -1,0 +1,3 @@
+test,with crime,without crime,basis,MAE with crime ($),MAE without crime ($),MAE reduction from crime ($),95% CI of reduction,Wilcoxon p,n
+"A: full model, crime vs no crime",Gradient boosting,GB: without crime,"CV errors, grouped 5-fold",258.9,257.9,-1.0,$-2.6 to $0.6,0.17228465792460157,3543
+"B: unit + distances, crime vs no crime",GB: location = distances only,"GB: distances only, no crime","CV errors, grouped 5-fold",272.4,272.3,-0.1,$-2.9 to $2.7,0.71069022550704,3543

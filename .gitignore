@@ -1,0 +1,21 @@
+# Secrets (keep .env.example)
+data/rentcast/api_key.txt
+.env
+
+# Python / OS
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local backups and raw/cached downloads
+backup_2026-12-08/
+data/rentcast/raw/
+data/rentcast/run.lock
+data/external/crime_official/raw/
+data/samples/
+data/raw/
+data/raw_test/
+
+# Large model binary (keep models/model_meta.json)
+models/*.joblib

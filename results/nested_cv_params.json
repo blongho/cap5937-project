@@ -1,0 +1,93 @@
+{
+  "Ridge": [
+    {
+      "alpha": 10
+    },
+    {
+      "alpha": 10
+    },
+    {
+      "alpha": 10
+    },
+    {
+      "alpha": 10
+    },
+    {
+      "alpha": 10
+    }
+  ],
+  "Random forest": [
+    {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt",
+      "max_depth": 12
+    },
+    {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt",
+      "max_depth": 12
+    },
+    {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt",
+      "max_depth": 12
+    },
+    {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt",
+      "max_depth": 12
+    },
+    {
+      "n_estimators": 200,
+      "min_samples_leaf": 1,
+      "max_features": 0.5,
+      "max_depth": null
+    }
+  ],
+  "Gradient boosting": [
+    {
+      "l2_regularization": 1.0506,
+      "learning_rate": 0.0357,
+      "max_depth": 4,
+      "max_iter": 800,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 5
+    },
+    {
+      "l2_regularization": 0.0315,
+      "learning_rate": 0.1725,
+      "max_depth": 6,
+      "max_iter": 800,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 5
+    },
+    {
+      "l2_regularization": 6.2451,
+      "learning_rate": 0.1804,
+      "max_depth": 4,
+      "max_iter": 300,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 10
+    },
+    {
+      "l2_regularization": 1.0506,
+      "learning_rate": 0.0357,
+      "max_depth": 4,
+      "max_iter": 800,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 5
+    },
+    {
+      "l2_regularization": 6.2451,
+      "learning_rate": 0.1804,
+      "max_depth": 4,
+      "max_iter": 300,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 10
+    }
+  ]
+}

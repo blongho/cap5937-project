@@ -1,0 +1,3 @@
+model,target,basis,MAE ($),95% CI,within 10%,Wilcoxon p (log vs raw),n
+Random forest,log(rent),"CV, grouped 5-fold, fixed settings",255.0,$245 to $265,0.587,5.337393377876839e-85,3543
+Random forest,raw rent,"CV, grouped 5-fold, fixed settings",326.6,$314 to $341,0.471,5.337393377876839e-85,3543

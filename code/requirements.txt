@@ -1,0 +1,9 @@
+requests
+pandas
+numpy
+scikit-learn>=1.4
+scipy
+matplotlib
+geopandas
+shap
+joblib

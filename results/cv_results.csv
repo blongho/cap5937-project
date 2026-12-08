@@ -1,0 +1,11 @@
+model,CV MAE ($),CV RMSE ($),within 10%,settings
+Random forest,255.3102340296155,414.86781843914457,0.5893310753598645,"{'n_estimators': 200, 'min_samples_leaf': 1, 'max_features': 'sqrt', 'max_depth': 12}"
+Gradient boosting,257.37987894638184,406.67568083992705,0.5740897544453852,"{'l2_regularization': 1.0506, 'learning_rate': 0.0357, 'max_depth': 4, 'max_iter': 800, 'max_leaf_nodes': 31, 'min_samples_leaf': 5}"
+GB: without crime,257.9077298504145,406.8670478092569,0.5738075077617838,"{'settings': 'tuned GB, fixed'}"
+GB: location = distances + ZIP,263.1610583969942,410.7696723093921,0.5698560541913632,"{'settings': 'tuned GB, fixed'}"
+"GB: distances only, no crime",272.3336315749555,431.0228911224086,0.5475585661868473,"{'settings': 'tuned GB, fixed'}"
+GB: location = distances only,272.3903358999489,428.375120184488,0.549816539655659,"{'settings': 'tuned GB, fixed'}"
+Ensemble: ridge + GB average,280.3234499849718,438.3056483620876,0.5450183460344341,{'members': 'Ridge + Gradient boosting'}
+GB: no location (unit only),288.8307834805317,457.37958712860757,0.5136889641546711,"{'settings': 'tuned GB, fixed'}"
+Ridge,335.9269198673272,515.9634182577096,0.46824724809483487,{'alpha': 10}
+Baseline (median by beds + type),420.31950324583687,661.008134504328,0.3999435506632797,{}

@@ -1,0 +1,43 @@
+{
+  "model": "Random forest",
+  "trained_on": "2026-12-08",
+  "training_rows": 3543,
+  "training_properties": 2880,
+  "features": [
+    "beds",
+    "baths",
+    "sqft",
+    "sqft_missing",
+    "year_built",
+    "lot_size",
+    "dist_ucf_km",
+    "dist_downtown_km",
+    "dist_grocery_km",
+    "lat",
+    "lon",
+    "violent_per_1000",
+    "property_per_1000",
+    "property_type",
+    "zip"
+  ],
+  "target": "monthly asking rent (USD); fit on log(rent), predictions in dollars",
+  "settings": {
+    "n_estimators": 200,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "max_depth": 12
+  },
+  "cv_mae": 255.3,
+  "cv_rmse": 414.9,
+  "cv_within_10pct": 0.589,
+  "test_mae": null,
+  "load": "sys.path.insert(0, 'code'); import rent_models; joblib.load('models/rent_model.joblib')",
+  "versions": {
+    "python": "3.13.5",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0"
+  }
+}
