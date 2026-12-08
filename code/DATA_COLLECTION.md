@@ -27,6 +27,9 @@ It requests every **active long-term rental within 25 miles of downtown Orlando*
 time (at most 25 calls), saves each response untouched to `data/rentcast/raw/`, and keeps
 rows whose county is **Orange**.
 
+The Dec 7 pull was exhaustive: 16 pages returned 7,573 listings, and the last page held only 73
+(fewer than 500), so the API had no more active listings in the 25-mile radius.
+
 Fields per listing: rent, beds, baths, sqft, property type, year built, lot size, ZIP,
 latitude/longitude, listed date, days on market.
 
@@ -76,7 +79,7 @@ Crime comes from official FBI Crime Data Explorer counts per police agency
 listing takes the rates of the agency that polices its location, by Census TIGER place
 boundaries; details in `data/external/crime_official/README.md`.
 
-## 3. Test pull (Thu Dec 10, morning)
+## 3. Test pull (Wed Dec 9, evening)
 
 ```bash
 python code/collect_rentcast.py --test     # -> data/test.csv (only NEW listings and buildings)
@@ -109,7 +112,7 @@ To rebuild the CSVs from the saved JSON without spending requests:
 ## 5. Report data section (numbers come from collection_log.md)
 
 - **Collection:** active long-term rental listings in Orange County, FL. Retrieved by the author
-  with a Python script from the RentCast listings API on Dec 7, 2026 (training) and Dec 10, 2026
+  with a Python script from the RentCast listings API on Dec 7, 2026 (training) and Dec 9, 2026
   (test). Raw API responses are archived unchanged.
 - **Self-collected, not a curated dataset:** live listing records that the author queried,
   filtered, cleaned and joined with OpenStreetMap and crime data. It isn't a benchmark or Kaggle

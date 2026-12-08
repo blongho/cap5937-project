@@ -21,17 +21,20 @@ import json
 import os
 import sys
 import time
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import requests
 
-EXT = Path("data/external"); EXT.mkdir(parents=True, exist_ok=True)
+ROOT = Path(__file__).resolve().parent.parent   # project folder, so imports work from any directory
+EXT = ROOT / "data/external"; EXT.mkdir(parents=True, exist_ok=True)
 UCF = (28.6024, -81.2001)
 DOWNTOWN = (28.5384, -81.3789)
 HEADERS = {"User-Agent": "cap5937-course-project"}
 PLACES = Path(os.getenv("TIGER_PLACES", "data/external/crime_official/raw/tiger/tl_2024_12_place.zip"))
+PLACES = PLACES if PLACES.is_absolute() else ROOT / PLACES
 SHERIFF = "Orange County Sheriff's Office"
 # Incorporated places (TIGER NAME) in Orange County with their own police department.
 # Bay Lake and Lake Buena Vista are policed by the Sheriff under contract, so they fall
@@ -69,7 +72,8 @@ def geocode_missing(df):
     return df
 
 
-def supermarkets():
+@lru_cache(maxsize=1)
+def supermarkets(verbose=True):
     path = EXT / "supermarkets.json"
     if not path.exists():
         # Bounding box of Orange County, FL (south, west, north, east).
@@ -83,7 +87,8 @@ def supermarkets():
         path.write_text(r.text)
     els = json.loads(path.read_text())["elements"]
     pts = [(e.get("lat") or e["center"]["lat"], e.get("lon") or e["center"]["lon"]) for e in els]
-    print(f"{len(pts)} supermarkets loaded")
+    if verbose:
+        print(f"{len(pts)} supermarkets loaded")
     return np.array(pts)
 
 
@@ -92,23 +97,31 @@ def nearest_km(lat, lon, pts):
                      for a, b in zip(lat, lon)])
 
 
+@lru_cache(maxsize=1)
+def city_pd_places():
+    """Census TIGER boundaries of the Orange County places with their own police department."""
+    import geopandas as gpd
+    places = gpd.read_file(f"zip://{PLACES}" if PLACES.suffix == ".zip" else PLACES)
+    return places[places.NAME.isin(CITY_PD) & places.CLASSFP.str.startswith("C")]
+
+
 def assign_agency(lat, lon):
     """Police agency for each point: the city PD if inside one of CITY_PD's places, else the Sheriff."""
     import geopandas as gpd
-    places = gpd.read_file(f"zip://{PLACES}" if PLACES.suffix == ".zip" else PLACES)
-    places = places[places.NAME.isin(CITY_PD) & places.CLASSFP.str.startswith("C")]
+    places = city_pd_places()
     pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy(lon, lat), crs="EPSG:4326").to_crs(places.crs)
     hit = gpd.sjoin(pts, places[["NAME", "geometry"]], how="left", predicate="within")
     hit = hit[~hit.index.duplicated()]
     return hit.NAME.map(CITY_PD).fillna(SHERIFF).to_numpy()
 
 
-def crime_by_agency(df):
+def crime_by_agency(df, verbose=True):
     """Official FBI rates of the agency that polices each listing (crime_by_agency.csv)."""
     c = pd.read_csv(EXT / "crime_by_agency.csv")
     df["agency"] = np.where(df.lat.notna(), assign_agency(df.lat.fillna(0), df.lon.fillna(0)), None)
-    print(f"  crime: {c.year.iloc[0]} FBI rates by agency; listings per agency:")
-    print(df.agency.value_counts().to_string())
+    if verbose:
+        print(f"  crime: {c.year.iloc[0]} FBI rates by agency; listings per agency:")
+        print(df.agency.value_counts().to_string())
     return df.merge(c[["agency", "violent_per_1000", "property_per_1000"]], on="agency", how="left")
 
 
@@ -154,17 +167,22 @@ def parcel_lookup(df):
     return df
 
 
+def location_features(df, verbose=True):
+    """Distances to UCF, downtown and the nearest supermarket, plus the police agency's crime
+    rates, for rows that already have lat/lon. Shared by main() and predict.py."""
+    df["dist_ucf_km"] = haversine_km(df.lat, df.lon, *UCF)
+    df["dist_downtown_km"] = haversine_km(df.lat, df.lon, *DOWNTOWN)
+    df["dist_grocery_km"] = nearest_km(df.lat, df.lon, supermarkets(verbose))
+    return crime_by_agency(df, verbose) if (EXT / "crime_by_agency.csv").exists() else crime_by_zip(df)
+
+
 def main(src, dst):
     df = pd.read_csv(src, dtype={"zip": str})
     keep = df["exclude_reason"].fillna("").eq("")
     print(f"{len(df)} rows, keeping {keep.sum()} whole-unit rentals")
     df = df[keep & df.rent.notna()].copy()
     df = geocode_missing(df)
-    df["dist_ucf_km"] = haversine_km(df.lat, df.lon, *UCF)
-    df["dist_downtown_km"] = haversine_km(df.lat, df.lon, *DOWNTOWN)
-    df["dist_grocery_km"] = nearest_km(df.lat, df.lon, supermarkets())
-
-    df = crime_by_agency(df) if (EXT / "crime_by_agency.csv").exists() else crime_by_zip(df)
+    df = location_features(df)
     df = parcel_lookup(df)
     df["total_monthly_cost"] = np.where(df.fees_shown == 1, df.rent + df.monthly_fees.fillna(0), np.nan)
     df.to_csv(dst, index=False)

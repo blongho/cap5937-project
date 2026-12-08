@@ -16,19 +16,20 @@ Column definitions are in [schema.md](schema.md).
 | 2. Add distances, nearest supermarket, crime, year built | `enrich.py` | `data/*_enriched.csv` |
 | 3. Compare models (nested grouped CV), significance tests, explainability, model card, app demo | `model.py` | `results/`, `models/` |
 | 4. Reuse the saved model on one listing | `predict_example.py` | printed prediction |
+| 5. Estimate rent for any Orange County unit from the command line | `predict.py` | printed estimate or CSV |
 
 ```bash
 # run from the project folder (holds code/ and data/)
 pip install -r code/requirements.txt
 python code/collect_rentcast.py                 # training pull (done Dec 7)
-python code/collect_rentcast.py --test          # Dec 10: only new listings
+python code/collect_rentcast.py --test          # Wed Dec 9 evening: only new listings
 python code/collect_rentcast.py --offline       # rebuild CSVs from saved JSON, no API calls
 python code/crime_official.py                   # once: FBI crime by agency (cached)
 python code/clean_listings.py                   # data engineering: listings.csv -> listings_clean.csv
 python code/enrich.py data/listings_clean.csv data/listings_enriched.csv
 python code/model.py                            # or open as a notebook
 
-# Dec 10 test flow
+# Test flow (Wed Dec 9, evening)
 python code/collect_rentcast.py --test          # -> data/test.csv
 python code/clean_listings.py --test            # -> data/test_clean.csv (training thresholds)
 python code/enrich.py data/test_clean.csv data/test_enriched.csv
@@ -53,6 +54,46 @@ python code/model.py                            # final scores on the test batch
 
 Runtime settings (folds, random-search draws, bootstrap size) are environment variables listed
 in `.env.example` (`MODEL_*`).
+
+## Use the model (`predict.py`)
+
+Estimates the monthly rent of a unit you describe. The address is located with the free US
+Census geocoder (no key, no RentCast calls); the script then adds the same distances, nearest
+supermarket, police agency and FBI crime rates as `enrich.py` and runs `models/rent_model.joblib`.
+Units outside Orange County, FL are refused (exit code 2), as are addresses the geocoder
+matches to a different ZIP than the one you typed (usually the wrong street; use `--lat/--lon`).
+
+```bash
+# one unit by address (type: apartment, house, condo, townhouse; sqft and year built optional)
+.venv/bin/python code/predict.py --address "400 E Robinson St, Orlando, FL 32801" \
+    --beds 2 --baths 2 --sqft 1000 --type apartment --asking-rent 2100
+
+# by coordinates (ZIP found automatically, or pass --zip)
+.venv/bin/python code/predict.py --lat 28.6024 --lon -81.2001 --beds 1 --baths 1 --sqft 700 --type apartment
+
+# a CSV of units: columns address (or lat, lon), beds, baths, type, optional sqft, year_built,
+# lot_size, asking_rent, zip. Writes <name>_estimates.csv; bad rows get an error column instead.
+.venv/bin/python code/predict.py --csv units.csv --out estimates.csv
+
+.venv/bin/python code/predict.py --help        # all options; add --json for machine-readable output
+```
+
+Output: the matched address and location (ZIP, city, police agency, distances), the estimate
+rounded to $5 with the model's typical error (cross-validated MAE, share within 10%), the
+difference from `--asking-rent` if given (labelled well above / in line with / well below
+the estimate, using the MAE as the band), and the `--top` N features that moved this estimate,
+from SHAP values converted to approximate dollars. Example:
+
+```
+Estimated monthly rent: $2,125
+  typical error ±$255; about 59% of estimates fall within 10% of the asking rent (Random forest, cross-validated)
+  asking $2,100: -23 (-1.1%) vs estimate, in line with estimate
+```
+
+From Python (e.g. a web app): `sys.path.insert(0, "code"); from predict import predict_one,
+predict_many`. `predict_one(dict)` returns a dict and raises `predict.InputError` on bad input;
+`predict_many(DataFrame)` returns the rows with estimates. Limits and geocoder timeouts are
+`PREDICT_*` variables in `.env.example`.
 
 ## Data engineering: cleaning
 
