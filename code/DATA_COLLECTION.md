@@ -88,7 +88,7 @@ python code/enrich.py data/test_clean.csv data/test_enriched.csv
 python code/model.py
 ```
 The test pull asks RentCast only for listings first listed in the last 3 days
-(`RENTCAST_TEST_DAYS_OLD`), so it normally needs 1-2 calls. It keeps only listings that are new since the training pull. Any listing or building already
+(`RENTCAST_TEST_DAYS_OLD`), so it normalsly needs 1-2 calls. It keeps only listings that are new since the training pull. Any listing or building already
 in the training data is removed. So the test set is collected later and covers properties the
 model has never seen.
 
