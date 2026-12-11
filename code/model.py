@@ -3,7 +3,7 @@
 # Step 3. Open in VS Code or Jupyter (each `# %%` is a cell), or run `python code/model.py`
 # from the project folder.
 # - data/listings_enriched.csv : training listings (nested grouped cross-validation)
-# - data/test_enriched.csv     : fresh test batch collected Wed Dec 9, evening (final evaluation)
+# - data/test_enriched.csv     : fresh test batch collected Dec 10 (final evaluation)
 # Outputs go to results/ (tables, figures, MODEL_CARD.md) and models/ (saved final model).
 
 # %%
@@ -16,7 +16,19 @@ from datetime import date
 from pathlib import Path
 
 import joblib
-import matplotlib.pyplot as plt
+import matplotlib
+
+# Plots are always saved to results/. Showing them is optional, because outside a notebook
+# plt.show() opens a window and stops the run until it is closed.
+# MODEL_SHOW_PLOTS: auto = show inline only in Jupyter/VS Code notebooks; 1 = open windows
+# (blocks until each is closed); 0 = never show.
+IN_NOTEBOOK = "ipykernel" in sys.modules
+_show = os.getenv("MODEL_SHOW_PLOTS", "auto").strip().lower()
+SHOW_PLOTS = IN_NOTEBOOK if _show == "auto" else _show in ("1", "true", "yes", "on")
+if not SHOW_PLOTS and not IN_NOTEBOOK:
+    matplotlib.use("Agg")   # no GUI backend, so nothing can open a window or wait
+
+import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 import pandas as pd
 import scipy
@@ -35,6 +47,15 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler, TargetEncoder
 
 sys.path.insert(0, str(Path(__file__).resolve().parent) if "__file__" in globals() else "code")
 from rent_models import MeanEnsemble, MedianBaseline  # noqa: E402  (importable, so saved models load)
+
+
+
+def show_plot():
+    """Show the current figures if MODEL_SHOW_PLOTS allows it, then free them."""
+    if SHOW_PLOTS:
+        plt.show()
+    plt.close("all")
+
 
 T0 = time.time()
 RESULTS = Path("results"); RESULTS.mkdir(exist_ok=True)
@@ -94,7 +115,7 @@ for a, col, t in [(ax[0, 1], "sqft", "Rent vs size (sq ft)"), (ax[0, 2], "dist_u
                   (ax[1, 1], "violent_per_1000", "Rent vs violent crime per 1,000 (police agency)")]:
     a.scatter(train[col], train.rent, s=8, alpha=.5); a.set(title=t, ylabel="USD")
 train.boxplot("rent", by="property_type", ax=ax[1, 2]); ax[1, 2].set(title="Rent by property type", xlabel="")
-plt.suptitle(""); plt.tight_layout(); plt.savefig(RESULTS / "eda.png", dpi=150); plt.show()
+plt.suptitle(""); plt.tight_layout(); plt.savefig(RESULTS / "eda.png", dpi=150); show_plot()
 if train.fees_shown.sum():
     f = train[train.fees_shown == 1]
     print(f"{train.fees_shown.mean():.0%} of listings show fees; median required fees ${f.monthly_fees.median():.0f}/month")
@@ -337,7 +358,7 @@ fig, ax = plt.subplots(figsize=(9, 5.5))
 ax.boxplot([err[n] for n in names], vert=False, showfliers=False)
 ax.set_yticks(range(1, len(names) + 1)); ax.set_yticklabels(names)
 ax.set(xlabel="absolute error per listing (USD)", title=f"Error by model ({label})")
-plt.tight_layout(); plt.savefig(RESULTS / "errors_by_model.png", dpi=150); plt.show()
+plt.tight_layout(); plt.savefig(RESULTS / "errors_by_model.png", dpi=150); show_plot()
 
 # %% [markdown]
 # ## What is each amenity worth? (ridge on log rent -> percent premium)
@@ -362,7 +383,7 @@ if premium:
     prem.to_csv(RESULTS / "amenity_premiums.csv", header=["% rent premium"])
     prem.plot.barh(figsize=(7, 5), title="Estimated rent premium per amenity (ridge)")
     plt.xlabel("% change in rent"); plt.axvline(0, color="k", lw=.8)
-    plt.tight_layout(); plt.savefig(RESULTS / "amenity_premiums.png", dpi=150); plt.show()
+    plt.tight_layout(); plt.savefig(RESULTS / "amenity_premiums.png", dpi=150); show_plot()
 
 # %% [markdown]
 # ## Which inputs matter most? (permutation importance, best full model)
@@ -374,7 +395,7 @@ imp = permutation_importance(best[main_best], ev, ev.rent, n_repeats=10, random_
 order = pd.Series(imp.importances_mean, index=ev.columns).reindex(FEATURES).dropna().sort_values()
 order.plot.barh(figsize=(7, 8), title=f"Permutation importance: {main_best}")
 plt.xlabel("increase in MAE when shuffled (USD)")
-plt.tight_layout(); plt.savefig(RESULTS / "feature_importance.png", dpi=150); plt.show()
+plt.tight_layout(); plt.savefig(RESULTS / "feature_importance.png", dpi=150); show_plot()
 
 # %% [markdown]
 # ## Why does the tree model predict what it does? (SHAP)
@@ -396,13 +417,13 @@ plt.close("all"); plt.figure()   # fresh figure, so no earlier plot is drawn und
 shap.plots.beeswarm(sv, max_display=15, show=False)
 plt.xlabel("SHAP value (effect on log rent; 0.1 = about +10.5% rent)")
 plt.title(f"SHAP summary: {TREE} ({len(sample)} training listings)")
-plt.tight_layout(); plt.savefig(RESULTS / "shap_beeswarm.png", dpi=150, bbox_inches="tight"); plt.show()
+plt.tight_layout(); plt.savefig(RESULTS / "shap_beeswarm.png", dpi=150, bbox_inches="tight"); show_plot()
 
 plt.close("all"); plt.figure()   # fresh figure (the bar plot used to draw over the error boxplot)
 shap.plots.bar(sv, max_display=15, show=False)
 plt.xlabel("mean |SHAP value| (log rent)")
 plt.title(f"Mean SHAP importance: {TREE}")
-plt.tight_layout(); plt.savefig(RESULTS / "shap_bar.png", dpi=150, bbox_inches="tight"); plt.show()
+plt.tight_layout(); plt.savefig(RESULTS / "shap_bar.png", dpi=150, bbox_inches="tight"); show_plot()
 
 vals = pd.DataFrame(sv.values, columns=feat_names)
 datav = pd.DataFrame(sv.data, columns=feat_names)
@@ -438,7 +459,7 @@ for k, q, word in [(1, 97.5, "above"), (2, 2.5, "below")]:
               f"{int(row.beds.iloc[0])} bd {row.property_type.iloc[0]}, {row.city.iloc[0]}. "
               f"SHAP in log rent; final model (trained on all rows) gives \\${model_now:,.0f}. Top: {pct}",
               fontsize=9)
-    plt.savefig(RESULTS / f"shap_waterfall_{k}.png", dpi=150, bbox_inches="tight"); plt.show()
+    plt.savefig(RESULTS / f"shap_waterfall_{k}.png", dpi=150, bbox_inches="tight"); show_plot()
     print(f"waterfall {k}: {row.address.iloc[0]}, asking ${row.rent.iloc[0]:,.0f}, "
           f"predicted ${pool_pred[i]:,.0f}; top effects: {pct}")
 
@@ -493,7 +514,7 @@ for a in disp.axes_.ravel():
     if a is not None:
         a.set_ylabel("predicted rent (USD)")
 disp.figure_.suptitle(f"Partial dependence: {TREE} (5th-95th percentile of each input)")
-disp.figure_.tight_layout(); disp.figure_.savefig(RESULTS / "partial_dependence.png", dpi=150); plt.show()
+disp.figure_.tight_layout(); disp.figure_.savefig(RESULTS / "partial_dependence.png", dpi=150); show_plot()
 pd_rows = []
 for f, r in zip(PD_FEATS, disp.pd_results):
     for g, v in zip(r["grid_values"][0], r["average"][0]):
