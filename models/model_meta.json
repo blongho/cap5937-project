@@ -1,6 +1,6 @@
 {
   "model": "Random forest",
-  "trained_on": "2026-12-08",
+  "trained_on": "2026-12-11",
   "training_rows": 3543,
   "training_properties": 2880,
   "features": [
@@ -30,7 +30,7 @@
   "cv_mae": 255.3,
   "cv_rmse": 414.9,
   "cv_within_10pct": 0.589,
-  "test_mae": null,
+  "test_mae": 218.7,
   "load": "sys.path.insert(0, 'code'); import rent_models; joblib.load('models/rent_model.joblib')",
   "versions": {
     "python": "3.13.5",
