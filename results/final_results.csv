@@ -1,11 +1,11 @@
-model,CV MAE ($),95% CI,p vs best (Random forest),settings,MAE house,MAE condo,MAE apartment,MAE townhouse
-Random forest,255,$245 to $267,,"{'n_estimators': 200, 'min_samples_leaf': 1, 'max_features': 'sqrt', 'max_depth': 12}",302,182,316,174
-Gradient boosting,257,$248 to $268,0.00767847580873931,"{'l2_regularization': 1.0506, 'learning_rate': 0.0357, 'max_depth': 4, 'max_iter': 800, 'max_leaf_nodes': 31, 'min_samples_leaf': 5}",305,183,312,187
-GB: without crime,258,$248 to $268,0.011941574545412495,"{'settings': 'tuned GB, fixed'}",309,186,305,184
-GB: location = distances + ZIP,263,$253 to $273,3.670581749342241e-09,"{'settings': 'tuned GB, fixed'}",310,187,323,190
-"GB: distances only, no crime",272,$261 to $284,6.884960630484243e-10,"{'settings': 'tuned GB, fixed'}",337,192,309,194
-GB: location = distances only,272,$262 to $284,6.555574221262751e-14,"{'settings': 'tuned GB, fixed'}",328,189,337,185
-Ensemble: ridge + GB average,280,$270 to $291,1.7120417347706686e-34,{'members': 'Ridge + Gradient boosting'},331,197,350,197
-GB: no location (unit only),289,$277 to $300,1.9193914965737743e-27,"{'settings': 'tuned GB, fixed'}",360,231,276,221
-Ridge,336,$323 to $349,3.5572001235783153e-122,{'alpha': 10},403,237,406,235
-Baseline (median by beds + type),420,$404 to $437,1.3649193076125433e-194,{},515,294,480,311
+model,test MAE ($),95% CI,p vs best (Random forest),settings,MAE apartment,MAE house,MAE condo,MAE townhouse
+Random forest,219,$178 to $260,,"{'n_estimators': 200, 'min_samples_leaf': 1, 'max_features': 'sqrt', 'max_depth': 12}",182,250,164,195
+Gradient boosting,254,$205 to $306,0.03334388448826606,"{'l2_regularization': 1.0506, 'learning_rate': 0.0357, 'max_depth': 4, 'max_iter': 800, 'max_leaf_nodes': 31, 'min_samples_leaf': 5}",182,302,166,227
+GB: without crime,254,$209 to $307,0.013185029518844274,"{'settings': 'tuned GB, fixed'}",196,300,167,227
+GB: location = distances only,256,$211 to $308,0.0012227734235096329,"{'settings': 'tuned GB, fixed'}",171,303,173,234
+"GB: distances only, no crime",257,$214 to $306,0.006892843645826936,"{'settings': 'tuned GB, fixed'}",207,297,181,234
+Ensemble: ridge + GB average,260,$215 to $310,0.0006151000978694853,{'members': 'Ridge + Gradient boosting'},215,305,181,224
+GB: location = distances + ZIP,263,$212 to $315,0.0021624353726076044,"{'settings': 'tuned GB, fixed'}",176,313,171,239
+GB: no location (unit only),265,$214 to $318,0.027641787894970418,"{'settings': 'tuned GB, fixed'}",183,315,223,202
+Ridge,301,$252 to $355,8.185691882405531e-07,{'alpha': 10},277,325,229,301
+Baseline (median by beds + type),361,$292 to $432,0.00010666786545628043,{},435,406,163,359

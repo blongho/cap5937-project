@@ -19,3 +19,8 @@ data/raw_test/
 
 # Large model binary (keep models/model_meta.json)
 models/*.joblib
+
+# Course-provided documents (not ours to publish)
+Final Project.docx
+Final Project Report Template.docx
+Project Examples.docx

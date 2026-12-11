@@ -79,7 +79,7 @@ Crime comes from official FBI Crime Data Explorer counts per police agency
 listing takes the rates of the agency that polices its location, by Census TIGER place
 boundaries; details in `data/external/crime_official/README.md`.
 
-## 3. Test pull (Wed Dec 9, evening)
+## 3. Test pull (done Thu Dec 10)
 
 ```bash
 python code/collect_rentcast.py --test     # -> data/test.csv (only NEW listings and buildings)
@@ -87,10 +87,15 @@ python code/clean_listings.py --test       # -> data/test_clean.csv (training th
 python code/enrich.py data/test_clean.csv data/test_enriched.csv
 python code/model.py
 ```
-The test pull asks RentCast only for listings first listed in the last 3 days
-(`RENTCAST_TEST_DAYS_OLD`), so it normalsly needs 1-2 calls. It keeps only listings that are new since the training pull. Any listing or building already
-in the training data is removed. So the test set is collected later and covers properties the
-model has never seen.
+The test pull asks RentCast only for recently listed rentals (`RENTCAST_TEST_DAYS_OLD`), so it
+normally needs 1-2 calls. It keeps only listings that are new since the training pull. Any
+listing or building already in the training data is removed. So the test set is collected later
+and covers properties the model has never seen.
+
+The Dec 10 pull used 2 calls and returned 832 listings: 384 outside Orange County, 347 already
+in the training pull and 2 with bad beds/baths were dropped, leaving 99 rows from 99 properties
+in 32 ZIPs. Cleaning with the training thresholds removed 1 more (rent >= $8,000), so the test
+set has **98 rows**. Houses make up about 55% of it, against 37% of the training pull.
 
 If fewer than about 80 usable test rows come back, use the most recently listed 20% of the
 training pull as the test set instead, and say so in the report.
@@ -112,7 +117,7 @@ To rebuild the CSVs from the saved JSON without spending requests:
 ## 5. Report data section (numbers come from collection_log.md)
 
 - **Collection:** active long-term rental listings in Orange County, FL. Retrieved by the author
-  with a Python script from the RentCast listings API on Dec 7, 2026 (training) and Dec 9, 2026
+  with a Python script from the RentCast listings API on Dec 7, 2026 (training) and Dec 10, 2026
   (test). Raw API responses are archived unchanged.
 - **Self-collected, not a curated dataset:** live listing records that the author queried,
   filtered, cleaned and joined with OpenStreetMap and crime data. It isn't a benchmark or Kaggle
