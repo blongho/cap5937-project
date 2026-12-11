@@ -22,14 +22,14 @@ Column definitions are in [schema.md](schema.md).
 # run from the project folder (holds code/ and data/)
 pip install -r code/requirements.txt
 python code/collect_rentcast.py                 # training pull (done Dec 7)
-python code/collect_rentcast.py --test          # Wed Dec 9 evening: only new listings
+python code/collect_rentcast.py --test          # test pull (done Dec 10): only new listings
 python code/collect_rentcast.py --offline       # rebuild CSVs from saved JSON, no API calls
 python code/crime_official.py                   # once: FBI crime by agency (cached)
 python code/clean_listings.py                   # data engineering: listings.csv -> listings_clean.csv
 python code/enrich.py data/listings_clean.csv data/listings_enriched.csv
 python code/model.py                            # or open as a notebook
 
-# Test flow (Wed Dec 9, evening)
+# Test flow (done Dec 10)
 python code/collect_rentcast.py --test          # -> data/test.csv
 python code/clean_listings.py --test            # -> data/test_clean.csv (training thresholds)
 python code/enrich.py data/test_clean.csv data/test_enriched.csv
@@ -114,8 +114,10 @@ The API key is read from `RENTCAST_API_KEY` or `data/rentcast/api_key.txt`. Leav
 out of anything you submit. Tunable settings are listed in `.env.example`.
 
 ## Data folders
-- `data/rentcast/raw/`: every API response, unchanged. `request_log.csv` counts calls
-  against the monthly budget.
+- `data/rentcast/raw/` (local only, not in the repository): every API response, unchanged.
+  It is not published because RentCast includes listing agents' names and contact details.
+  `request_log.csv` (also local) counts calls against the monthly budget. The cleaned CSVs in
+  `data/` are enough to rerun every step from `clean_listings.py` on.
 - `data/external/supermarkets.json`: OpenStreetMap supermarkets (downloaded automatically).
 - `data/external/crime_by_agency.csv`: official FBI violent and property crime per 1,000
   residents for each Orange County police agency (2020, the latest year all agencies reported).

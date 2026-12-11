@@ -10,9 +10,12 @@ __pycache__/
 
 # Local backups and raw/cached downloads
 backup_2026-12-08/
+# Raw RentCast responses include listing agents' names and contact details
 data/rentcast/raw/
 data/rentcast/run.lock
-data/external/crime_official/raw/
+data/external/crime_official/raw/*
+# Census TIGER city boundaries (public domain): enrich.py needs them
+!data/external/crime_official/raw/tiger/
 data/samples/
 data/raw/
 data/raw_test/
@@ -20,7 +23,13 @@ data/raw_test/
 # Large model binary (keep models/model_meta.json)
 models/*.joblib
 
-# Course-provided documents (not ours to publish)
-Final Project.docx
-Final Project Report Template.docx
-Project Examples.docx
+# Course documents and the report (submitted separately, not needed to reproduce)
+*.docx
+~$*.docx
+report/
+
+# Local run state and editor tooling
+data/rentcast/request_log.csv
+.github/modernize/
+.vscode/
+.idea/
