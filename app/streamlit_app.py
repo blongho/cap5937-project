@@ -9,6 +9,7 @@ It reuses predict_one() from code/predict.py, so the web app and the command lin
 same estimate. Nothing a visitor types is stored; the address is sent to the free US Census
 geocoder to find its location.
 """
+import importlib
 import logging
 import sys
 from pathlib import Path
@@ -33,12 +34,45 @@ EXAMPLE = {"address": "12101 Research Pkwy, Orlando, FL 32826", "type": "Apartme
 st.set_page_config(page_title="Orlando rent check", page_icon="🏠", layout="centered")
 
 
-@st.cache_resource(show_spinner="Loading the model...")
-def warm_up():
+# Streamlit only watches app/, so a deploy or a merged model refresh changes code/, models/ and
+# data/ under a running server without reloading them. Each run compares their timestamps with
+# the last load; if anything changed, the code modules are reloaded (dependencies first) and the
+# cached model, ranges, listings and estimates are dropped.
+CODE_MODULES = ["rent_models", "enrich", "comparables", "intervals", "predict"]
+WATCHED = [ROOT / "models/rent_model.joblib", ROOT / "models/model_meta.json",
+           ROOT / "models/interval.json", ROOT / "data/listings_enriched.csv"]
+
+
+def signature():
+    files = sorted((ROOT / "code").glob("*.py")) + WATCHED
+    return tuple((f.name, f.stat().st_mtime_ns) for f in files if f.exists())
+
+
+@st.cache_resource
+def loaded():
+    """Shared by all sessions: the signature of the files currently in memory. None at first, so
+    the first run reloads once, even if an older copy of the modules was already imported."""
+    return {"sig": None}
+
+
+@st.cache_resource(show_spinner="Loading the model...", max_entries=1)
+def warm_up(sig):
     predict.load_model()
     predict.load_interval()
     predict.comparables.pool()
     return True
+
+
+def refresh_if_changed():
+    state, sig = loaded(), signature()
+    if sig != state["sig"]:
+        logging.info("code, model or data changed on disk: reloading")
+        for name in CODE_MODULES:
+            if name in sys.modules:
+                importlib.reload(sys.modules[name])
+        estimate.clear()
+        state["sig"] = sig
+    warm_up(sig)
 
 
 @st.cache_data(ttl=24 * 3600, max_entries=500, show_spinner=False)
@@ -108,7 +142,7 @@ def show_comparables(cp, loc, as_of):
 
 # ---------- page ----------
 
-warm_up()
+refresh_if_changed()
 for k, v in DEFAULTS.items():
     st.session_state.setdefault(k, v)
 st.title("Orlando rent check")
