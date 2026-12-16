@@ -1,8 +1,8 @@
 {
   "model": "Random forest",
-  "trained_on": "2026-12-11",
-  "training_rows": 3543,
-  "training_properties": 2880,
+  "trained_on": "2026-12-16",
+  "training_rows": 3620,
+  "training_properties": 2915,
   "features": [
     "beds",
     "baths",
@@ -27,10 +27,10 @@
     "max_features": "sqrt",
     "max_depth": 12
   },
-  "cv_mae": 255.3,
-  "cv_rmse": 414.9,
-  "cv_within_10pct": 0.589,
-  "test_mae": 218.7,
+  "cv_mae": 249.5,
+  "cv_rmse": 412.6,
+  "cv_within_10pct": 0.594,
+  "test_mae": null,
   "load": "sys.path.insert(0, 'code'); import rent_models; joblib.load('models/rent_model.joblib')",
   "versions": {
     "python": "3.13.5",
@@ -39,5 +39,15 @@
     "pandas": "3.1.2",
     "scipy": "1.18.1",
     "joblib": "1.6.0"
+  },
+  "data_as_of": "2026-12-16",
+  "refresh": {
+    "method": "same settings retrained on a new pull (code/refresh.py); CV with fixed settings, no held-out test pull",
+    "previous": {
+      "trained_on": "2026-12-11",
+      "data_as_of": null,
+      "training_rows": 3543,
+      "cv_mae": 255.3
+    }
   }
 }
