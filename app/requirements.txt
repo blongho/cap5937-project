@@ -1,0 +1,12 @@
+# Web app (Streamlit Community Cloud reads this file). Model libraries pinned to the
+# versions the saved model was trained with, so it loads the same way.
+streamlit==1.68.0
+altair==6.4.0
+requests==2.34.2
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+geopandas==1.2.1
+shap==0.54.1
+joblib==1.6.0

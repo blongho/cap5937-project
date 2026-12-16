@@ -11,6 +11,19 @@ below the estimate for similar units.
 - Result: the random forest is best, with a mean absolute error of $219 on the 98 test listings
   ($255 in cross-validation). Full tables are in [results/](results/).
 
+## Try it online
+
+**[Orlando rent check](https://YOUR-APP.streamlit.app)**: enter an Orange County address and a unit's
+beds, baths and size to get an estimated rent, a typical range, a SHAP breakdown of what drove it,
+and, if you enter a quoted rent, whether it looks typical. It's a second opinion, not a verdict.
+
+Run the web app locally:
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
 ## Reproduce
 
 ```bash
@@ -33,10 +46,11 @@ listed in [.env.example](.env.example).
 
 | Path | Contents |
 | --- | --- |
+| `app/` | the Streamlit web app (`streamlit_app.py`), which reuses `code/predict.py` |
 | `code/` | pipeline scripts, the command-line predictor and the full documentation ([code/README.md](code/README.md)) |
 | `data/` | collected and cleaned listings, collection and cleaning logs, external crime and supermarket data |
 | `results/` | model comparison tables, figures and the model card |
-| `models/model_meta.json` | settings of the saved model; the model file itself is rebuilt by `model.py` |
+| `models/` | the saved random forest (`rent_model.joblib`, used by the web app and `code/predict.py`) and its settings; `model.py` rebuilds it |
 
 The raw API responses are kept out of the repository because they include listing agents'
 names and contact details.

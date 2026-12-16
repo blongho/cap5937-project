@@ -1,0 +1,203 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\sisetup{group-separator={,}, group-minimum-digits=4}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Estimating Asking Rents for Renters:\\ An Explainable Machine-Learning Approach with\\ Building-Grouped Evaluation in Orange County, Florida}
+
+\author{Longho~Bernard~Che%
+\thanks{L. Bernard~Che is with the University of Central Florida, Orlando, FL 32816 USA (e-mail: lo476158@ucf.edu).}}
+
+\markboth{Manuscript submitted for review, December 2026}{Bernard~Che: Estimating Asking Rents for Renters}
+
+\maketitle
+
+\begin{abstract}
+Renters comparing listings cannot easily tell whether an asking rent is high or low for what a unit offers. We build and evaluate a renter-facing estimator that predicts the asking rent of similar units, explains each estimate, and flags listings priced well below it. Data were collected from a commercial listings API: an exhaustive pull of active long-term rentals within 25 miles of downtown Orlando, yielding 3,543 cleaned Orange County listings from 2,880 properties, and a test pull three days later restricted to 98 listings from properties absent from training. Listings were enriched with distances from OpenStreetMap and agency-level FBI crime rates. A median baseline, ridge regression, random forest, gradient boosting and an ensemble were compared with nested cross-validation grouped by building, bootstrap confidence intervals and paired Wilcoxon tests. A random forest trained on log rent was most accurate, with a mean absolute error of \$255 in cross-validation and \$219 (95\% CI \$178--\$260) on the test set, significantly lower than gradient boosting (\$254, $p=0.033$) and a baseline (\$361). Location inputs reduced error by \$32 and the log target by \$72, whereas agency-level crime added no measurable accuracy once location was known. We release the code and cleaned data.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Rental housing, machine learning, random forests, nested cross-validation, SHAP, hedonic pricing, crime.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{A}{sking} rents for units that look alike on paper vary widely within a metropolitan area. A renter shortlisting places to tour sees a price, a few unit attributes and an address, but no reference for what comparable units ask. Hedonic models answer this question for researchers by attributing price to characteristics~\cite{rosen1974,sirmans2005}, and machine-learning models now predict property values more accurately than linear specifications~\cite{mullainathan2017,ho2021}. Two gaps remain for a renter-facing tool. First, published accuracy is often measured with random train/test splits in which units from the same building, which have near-identical rents, appear on both sides, so the reported error overstates how well a model prices a building it has never seen~\cite{roberts2017,kaufman2012}. Second, a price estimate is of little use to a renter without a reason they can check.
+
+This paper presents an applied system for Orange County, Florida, that estimates the rent similar units ask, explains the estimate, and ranks listings whose asking rent is below the estimate by more than the model's typical error. Its contributions are:
+\begin{enumerate}
+\item a reproducible pipeline that collects live listings from a commercial API, cleans them with rules whose thresholds are learned once and frozen, and joins location and official crime data;
+\item an evaluation design in which no building is scored by a model that saw it, both in nested cross-validation and on a test set collected later from new properties;
+\item paired significance tests of model families and of three design decisions (location inputs, crime inputs and the target transform); and
+\item a renter-facing ranking that uses only out-of-sample predictions, with feature-level explanations.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Hedonic and machine-learning models of housing prices}
+Hedonic pricing treats the price of a dwelling as a sum of implicit prices of its characteristics~\cite{rosen1974}; floor area, age, bedrooms, bathrooms and location are the characteristics most often found significant~\cite{sirmans2005}. Tree ensembles relax the linear, additive form of these models. Random forests have been applied to the mass appraisal of apartments~\cite{antipov2012}, and comparisons on property transactions have found random forests and gradient boosting more accurate than support vector machines~\cite{ho2021}. Mullainathan and Spiess used house values to show that machine-learning predictors improve out-of-sample fit over ordinary least squares while warning that their coefficients are not causal estimates~\cite{mullainathan2017}. Most of this work models sale prices; rental listings have been studied at national scale by scraping classified advertisements~\cite{boeing2017}, which, like the data here, record asking rather than contracted rents.
+
+\subsection{Crime and housing values}
+Crime is capitalized into housing prices. Property crime lowered prices in London~\cite{gibbons2004}, nearby home values fell after a registered sex offender moved in~\cite{linden2008}, violent rather than property crimes were capitalized in a Florida county panel~\cite{ihlanfeldt2010}, and the 1990s crime decline raised property values~\cite{pope2012}. These studies use fine-grained crime measures and causal designs; whether coarse, publicly available crime rates improve a predictive rent model that already knows location is a separate question, tested here.
+
+\subsection{Evaluation of predictive models}
+Using the same cross-validation both to tune and to score a model biases the score optimistically, which nested cross-validation avoids~\cite{varma2006,cawley2010}. When observations are clustered, folds should respect the clusters~\cite{roberts2017}; otherwise information leaks between training and validation data~\cite{kaufman2012}. For comparing two models on the same cases, nonparametric paired tests such as the Wilcoxon signed-rank test~\cite{wilcoxon1945} are preferred to tests that assume normal differences~\cite{demsar2006}.
+
+\section{Data}
+\subsection{Collection}
+Listings were retrieved with a Python client for the RentCast rental listings API~\cite{rentcast}. On December 7, 2026, the client requested every active long-term rental within 25 miles of downtown Orlando in pages of 500. The pull was exhaustive: the sixteenth and last page returned 73 listings, fewer than the page size. Each response was archived unchanged, and each record gives monthly rent, bedrooms, bathrooms, floor area, property type, year built, lot size, ZIP code, coordinates and listing date. Records outside Orange County, with missing or implausible fields, or duplicated were removed, and each removed row keeps its reason (Table~\ref{tab:data}). A building identifier, formed from the normalized street address and ZIP code, groups the units of one property.
+
+\subsection{Cleaning}
+A second pass removed records that were valid but out of scope for modeling: listings more than 365 days old, rents of \$8,000 or more, units with less than 150~ft$^2$ per bedroom, and price-per-area outliers, defined as listings whose $\log(\text{rent}/\text{area})$ lies more than 3.5 robust standard deviations from the median of their property type. The outlier thresholds were estimated on the training pull and saved, then applied unchanged to the test pull. The cleaned training set holds 3,543 listings (1,375 houses, 935 condominiums, 728 apartments and 505 townhouses) in 42 ZIP codes, with a median rent of \$2,050 (5th--95th percentile \$1,195--\$3,750).
+
+\subsection{Held-out test set}
+On December 10, 2026, a second pull requested only recently listed rentals. Any listing or building already in the training data was removed, and the frozen cleaning rules were applied, leaving 98 listings from 98 properties in 32 ZIP codes. The test set therefore differs from training in time and in property, but it is small and leans toward houses (53 of 98, against 39\% of training), and its median rent is higher (\$2,425).
+
+\begin{table}[!t]
+\caption{Listings retained at each stage of collection and cleaning}
+\label{tab:data}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Stage & Training & Test \\
+\midrule
+Returned by the API & 7,573 & 832 \\
+Outside Orange County & $-$3,450 & $-$384 \\
+Already in the training pull & --- & $-$347 \\
+Invalid or duplicated fields & $-$57 & $-$2 \\
+Usable after collection & 4,066 & 99 \\
+Stale ($>$365 days) & $-$452 & 0 \\
+Rent $\geq$ \$8,000 & $-$14 & $-$1 \\
+Price-per-area outlier & $-$57 & 0 \\
+\midrule
+Final & 3,543 & 98 \\
+Properties & 2,880 & 98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Features}
+Each listing was enriched with straight-line distances to the University of Central Florida, to downtown Orlando and to the nearest supermarket, using supermarket locations from OpenStreetMap~\cite{osm}. Crime was measured as violent and property offenses per 1,000 residents for the police agency serving the listing, from FBI Crime Data Explorer counts~\cite{fbicde} for the twelve Orange County agencies. The year 2020 was used because it is the latest year in which every agency reported twelve months; Florida's transition to incident-based reporting left later gaps. Listings were assigned to agencies by point-in-polygon tests against Census place boundaries~\cite{tiger2024}, with unincorporated areas assigned to the Sheriff's Office. The final inputs are bedrooms, bathrooms, floor area with a missing-value indicator, year built, lot size, property type, ZIP code, latitude, longitude, the three distances and the two crime rates.
+
+\section{Methods}
+\subsection{Problem formulation}
+For listing $i$ with inputs $\mathbf{x}_i$ and asking rent $y_i$, each model learns $f$ on $\log y_i$ and predicts $\hat{y}_i=\exp f(\mathbf{x}_i)$, because rent errors grow with the level of rent. The primary metric is the mean absolute error in dollars, $\mathrm{MAE}=\frac{1}{n}\sum_i|y_i-\hat{y}_i|$, reported with the root mean squared error and the share of listings predicted within 10\% of the asking rent.
+
+\subsection{Models}
+Five models were compared, all implemented in scikit-learn~\cite{pedregosa2011}: a baseline that predicts the median training rent for the same bedroom count and property type; ridge regression~\cite{hoerl1970}; a random forest~\cite{breiman2001}; histogram-based gradient boosting~\cite{friedman2001} with early stopping; and the average of the ridge and gradient-boosting predictions. Preprocessing sits inside each model's pipeline so that it is fitted on training folds only: median imputation, one-hot encoding of property type, cross-fitted target encoding of ZIP code~\cite{micci2001}, and standardization for ridge. Ridge was tuned over $\alpha\in\{0.1,1,10,100\}$; the tree ensembles were tuned by random search with twelve draws over depth, leaf size, features per split and, for boosting, learning rate, iterations and L2 penalty.
+
+\subsection{Evaluation protocol}
+Model selection used nested cross-validation~\cite{varma2006,cawley2010}: five outer folds produce the reported errors, and hyperparameters are tuned with three inner folds inside each outer training fold. Both levels are grouped by building, so all units of a property fall in the same fold~\cite{roberts2017}. Every model was then refitted on the full training pull with its tuned settings and scored once on the test set. Confidence intervals for MAE come from 2,000 bootstrap resamples of listings~\cite{efron1979}. Models are compared with the paired Wilcoxon signed-rank test on per-listing absolute errors~\cite{wilcoxon1945,demsar2006}, chosen because the same listings are scored by every model and the errors are skewed.
+
+Three design decisions were tested by ablation with gradient-boosting settings held fixed: location inputs (unit attributes only; adding distances; adding ZIP code; adding coordinates), crime inputs (with and without, at two levels of location detail), and the target transform (log against raw rent, for the random forest).
+
+\subsection{Explanations and the deal ranking}
+Estimates are explained with SHAP values computed by TreeExplainer~\cite{lundberg2017,lundberg2020} on the selected model; because the model works in log rent, a SHAP value $s$ changes the estimate by a factor $e^{s}$. Partial dependence~\cite{friedman2001} summarizes average effects. A listing is flagged as well below its estimate when $\hat{y}_i-y_i$ exceeds the model's cross-validated MAE, where $\hat{y}_i$ always comes from a model that did not see listing $i$: its out-of-fold prediction in cross-validation, or the test-set prediction.
+
+\section{Results}
+\subsection{Model comparison}
+Table~\ref{tab:models} reports both evaluations. In cross-validation the random forest had the lowest error, significantly lower than every other model, although its margin over gradient boosting was only \$2. On the test set the ordering of model families was unchanged and the random forest's lead over boosting widened to \$35 ($p=0.033$). Its test MAE corresponds to 9.0\% of the test median rent, and 61\% of test listings were predicted within 10\%. The test MAE is lower than the cross-validated MAE, but its interval is wide, so the result shows no degradation on later data rather than an improvement. Averaging ridge with boosting was worse than boosting alone, because ridge errors are much larger. Fig.~\ref{fig:errors} shows the distribution of test errors.
+
+\begin{table*}[!t]
+\caption{Model comparison: nested grouped cross-validation on 3,543 training listings and a single evaluation on 98 test listings from new properties. $p$-values are from paired Wilcoxon tests against the random forest.}
+\label{tab:models}
+\centering
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{5}{c}{Cross-validation} & \multicolumn{3}{c}{Test set} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-9}
+Model & MAE (\$) & 95\% CI & RMSE (\$) & Within 10\% & $p$ & MAE (\$) & 95\% CI & $p$ \\
+\midrule
+Random forest & 255 & 245--267 & 415 & 58.9\% & --- & 219 & 178--260 & --- \\
+Gradient boosting (GB) & 257 & 248--268 & 407 & 57.4\% & 0.008 & 254 & 205--306 & 0.033 \\
+Ensemble (ridge + GB) & 280 & 270--291 & 438 & 54.5\% & $2\times10^{-34}$ & 260 & 215--310 & $6\times10^{-4}$ \\
+Ridge & 336 & 323--349 & 516 & 46.8\% & $4\times10^{-122}$ & 301 & 252--355 & $8\times10^{-7}$ \\
+Baseline (median by beds and type) & 420 & 404--437 & 661 & 40.0\% & $1\times10^{-194}$ & 361 & 292--432 & $1\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{errors_by_model}
+\caption{Absolute error per test listing for each model and ablation (boxes span the interquartile range; outliers omitted).}
+\label{fig:errors}
+\end{figure}
+
+\subsection{Design decisions}
+Table~\ref{tab:ablation} isolates three choices. Location was worth \$32 of cross-validated MAE: each added level of location detail lowered the error, and every reduced-location variant was significantly worse than the best model in cross-validation ($p<10^{-8}$) and on the test set ($p\leq0.028$). Training on log rent rather than raw rent lowered the random forest's cross-validated MAE from \$327 to \$255 ($p=5\times10^{-85}$); on the test set the direction held (\$219 against \$239) but the difference was not significant with 98 listings ($p=0.45$).
+
+\begin{table}[!t]
+\caption{Ablations with gradient-boosting settings fixed. MAE in dollars.}
+\label{tab:ablation}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Inputs & CV MAE & Test MAE \\
+\midrule
+Unit attributes only & 289 & 265 \\
++ distances & 272 & 256 \\
++ distances, ZIP & 263 & 263 \\
++ distances, ZIP, coordinates, crime (full) & 257 & 254 \\
+\midrule
+Full, without crime & 258 & 254 \\
+Distances only, without crime & 272 & 257 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Crime}
+We tested two hypotheses: that higher crime accompanies lower rent for comparable units (H1), and that agency-level crime adds no accuracy once ZIP code and coordinates are included (H2). Removing crime from the full model changed cross-validated MAE by \$1.0 (95\% CI $-$\$2.6 to \$0.6; $p=0.17$) and test MAE by \$0.3 ($-$\$6.1 to \$6.4; $p=0.67$). Even without ZIP code or coordinates, crime changed error by at most \$1.0 ($p\geq0.51$). H2 is supported and H1 could not be shown. This differs from studies that find crime capitalized into prices~\cite{gibbons2004,linden2008,ihlanfeldt2010,pope2012}, which we attribute to resolution: one rate per agency gives every Sheriff's Office listing, most of the county, the same value. Rates per resident are also inflated in commercial and tourist areas with many visitors and few residents, which is consistent with property crime's positive association with predicted rent in the SHAP values.
+
+\subsection{Explanations}
+Floor area, bedrooms, ZIP code, bathrooms and year built had the largest mean absolute SHAP values, changing a typical estimate by 12\%, 8\%, 5\%, 4\% and 3\% respectively; each crime rate changed it by less than 0.6\% (Fig.~\ref{fig:shap}). Partial dependence shows average predicted rent rising from \$1,750 at 622~ft$^2$ to \$2,647 at 2,917~ft$^2$, whereas moving across the 5th--95th percentile range of either crime rate or of distance to downtown changed it by less than \$70 (Fig.~\ref{fig:pd}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{shap_beeswarm}
+\caption{SHAP values of the random forest on 1,000 training listings, in log-rent units (0.1 is about $+$10.5\% of rent).}
+\label{fig:shap}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{partial_dependence}
+\caption{Partial dependence of predicted rent on floor area, distances and crime rates (random forest; 5th--95th percentile of each input).}
+\label{fig:pd}
+\end{figure*}
+
+\subsection{Error audit}
+Cross-validated errors were lower for condominiums (\$182) and townhouses (\$174) than for houses (\$302) and apartments (\$316, 18.6\% of their median rent). Among police jurisdictions with at least 30 listings, errors were largest in Apopka (\$474, $n=302$) and Winter Park (\$600, $n=56$), so estimates there are less reliable. On the test set, houses had the highest MAE (\$250, $n=53$); other groups were too small for reliable comparison.
+
+\subsection{Deal ranking}
+In cross-validation, 426 of 3,543 listings (12.0\%) asked more than \$255 below their out-of-fold estimate, with a median gap of \$364. On the test set, 18 of 98 listings (18\%) were flagged, with a median gap of \$349 (14\%); 12 of the 18 were houses. Ranking by dollar gap favors large houses, because the same relative error is more dollars on a higher rent, so a percentage gap is the fairer ordering for most renters. The ranking also surfaces failures of the input data: one highly ranked training listing was a four-bedroom apartment near the university asking \$799, almost certainly a per-bed student lease rather than a bargain.
+
+\section{Discussion}
+The results support three practical conclusions. First, for this market a random forest on log rent with location inputs is accurate enough to act as a second opinion, with typical errors near 9--12\% of rent, while gradient boosting is a close alternative whose ranking against the forest depended on the evaluation sample. Second, evaluation choices matter as much as model choice: grouping by building and scoring a later test set from new properties avoid the optimistic errors that arise when units of one complex are split across folds, and the log target improved the random forest by nearly as much (\$72) as the random forest improved on ridge (\$81). Third, a feature that the literature associates with prices need not improve prediction; at agency resolution, crime is redundant given location.
+
+The study has limitations. The target is asking rent, not contracted rent. RentCast provides no amenities, fees, condition or photographs, so listings that look identical to the model can differ for reasons it cannot observe. Distances are straight-line rather than travel times, crime rates date from 2020, and year built is missing for a quarter of raw listings. The test set covers three days in one season, is small, and over-represents houses, which have the largest errors. Finally, SHAP values and partial dependence describe the model, not causal effects~\cite{mullainathan2017}.
+
+Crime inputs also raise an ethical concern: aggregate crime rates can act as proxies for the income or racial composition of neighborhoods. Because crime added no accuracy, a deployed version should omit it. The tool is intended to help renters choose which listings to investigate, not to set rents, screen tenants or appraise property.
+
+\section{Conclusion}
+A renter-facing rent estimator for Orange County, built from self-collected listings and evaluated so that no building is scored by a model that saw it, achieved a test error of \$219 per month with a random forest on log rent. Location and the log target improved accuracy, whereas agency-level crime did not. Future work should add travel times, amenities extracted from listing text, and repeated monthly pulls to measure how quickly a model trained on one snapshot loses accuracy.
+
+\section*{Data and Code Availability}
+The code, cleaned listings, crime and location data, and all result tables are available at \url{https://github.com/blongho/cap5937-project}. Raw API responses are not redistributed because they include listing agents' names and contact details; the cleaned files are sufficient to reproduce every step from cleaning onward.
+
+\section*{Acknowledgment}
+[Confirm or edit before submission.] The author used Claude (Anthropic), an AI assistant, to help write code and to draft and edit the text; all design decisions, data collection, analyses and conclusions were reviewed by the author, who takes responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -20,11 +20,11 @@ data/samples/
 data/raw/
 data/raw_test/
 
-# Large model binary (keep models/model_meta.json)
-models/*.joblib
+# The saved model (models/rent_model.joblib, ~25 MB) is committed: the web app loads it.
 
 # Course documents and the report (submitted separately, not needed to reproduce)
 *.docx
+*.pptx
 ~$*.docx
 report/
 
@@ -33,3 +33,17 @@ data/rentcast/request_log.csv
 .github/modernize/
 .vscode/
 .idea/
+
+# LaTeX build files (paper/main.pdf is built with: cd paper && latexmk -pdf main.tex)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+
+# Video assets (not needed to reproduce)
+youtube-thumbnail.png
+astra6-reports/

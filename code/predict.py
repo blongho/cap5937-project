@@ -51,10 +51,18 @@ MAX_SQFT = float(os.getenv("PREDICT_MAX_SQFT", 6000))
 
 LABELS = {"beds": "bedrooms", "baths": "bathrooms", "sqft": "living area (sq ft)",
           "sqft_missing": "sq ft not given", "year_built": "year built", "lot_size": "lot size (sq ft)",
-          "dist_ucf_km": "km to UCF", "dist_downtown_km": "km to downtown Orlando",
-          "dist_grocery_km": "km to nearest supermarket", "lat": "latitude", "lon": "longitude",
+          "dist_ucf_km": "distance to UCF", "dist_downtown_km": "distance to downtown Orlando",
+          "dist_grocery_km": "distance to nearest supermarket", "lat": "latitude", "lon": "longitude",
           "violent_per_1000": "violent crime per 1,000 (police agency)",
           "property_per_1000": "property crime per 1,000 (police agency)", "zip": "ZIP code"}
+
+
+KM_PER_MILE = 1.609344
+
+
+def miles_km(km, digits=1):
+    """A distance for people: miles first, km in brackets, e.g. '4.7 mi (7.6 km)'."""
+    return f"{km / KM_PER_MILE:.{digits}f} mi ({km:.{digits}f} km)"
 
 
 class InputError(ValueError):
@@ -189,6 +197,10 @@ def _readable(name, value, row):
     shown = row[name].iloc[0] if name in row else value
     if pd.isna(shown):
         return f"{label} = not given (training median used)"
+    if name == "year_built":
+        return f"{label} = {shown:.0f}"
+    if name.startswith("dist_") and name.endswith("_km"):
+        return f"{label} = {miles_km(float(shown), 2 if name == 'dist_grocery_km' else 1)}"
     return f"{label} = {shown:,.1f}" if isinstance(shown, float) and shown % 1 else f"{label} = {shown:,.0f}"
 
 
@@ -283,8 +295,8 @@ def show(p):
     print(f"Location: {loc['lat']:.5f}, {loc['lon']:.5f} | ZIP {loc['zip']} | {loc['city']}")
     print(f"Police agency: {loc['police_agency']} (violent {loc['violent_per_1000']:.2f}, "
           f"property {loc['property_per_1000']:.2f} per 1,000)")
-    print(f"Distances: UCF {loc['dist_ucf_km']} km, downtown {loc['dist_downtown_km']} km, "
-          f"supermarket {loc['dist_grocery_km']} km")
+    print(f"Distances: UCF {miles_km(loc['dist_ucf_km'])}, downtown {miles_km(loc['dist_downtown_km'])}, "
+          f"supermarket {miles_km(loc['dist_grocery_km'], 2)}")
     e = p["typical_error"]
     print(f"\nEstimated monthly rent: ${p['estimate']:,}")
     print(f"  typical error ±${e['mae']}; about {e['within_10pct']:.0%} of estimates fall within 10% "
