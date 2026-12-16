@@ -13,7 +13,7 @@ below the estimate for similar units.
 
 ## Try it online
 
-**[Orlando rent check](https://YOUR-APP.streamlit.app)**: enter an Orange County address and a unit's
+**[Orlando rent check](https://orlando-rent-estimator.streamlit.app/)**: enter an Orange County address and a unit's
 beds, baths and size to get an estimated rent, a typical range, a SHAP breakdown of what drove it,
 and, if you enter a quoted rent, whether it looks typical. It's a second opinion, not a verdict.
 
