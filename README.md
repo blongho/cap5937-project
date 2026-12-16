@@ -22,7 +22,9 @@ beds, baths and size to get:
 - a SHAP breakdown of what drove the estimate;
 - if you enter a quoted rent, whether it looks typical.
 
-It's a second opinion, not a verdict.
+It's a second opinion, not a verdict. A plain-language overview and FAQ is at
+[blongho.github.io/cap5937-project](https://blongho.github.io/cap5937-project/) (`docs/`, with
+[`llms.txt`](docs/llms.txt) for AI assistants).
 
 **Likely range.** The random forest's 200 trees disagree more about unusual units. That spread
 sets each range's width, scaled by split-conformal calibration on out-of-fold errors

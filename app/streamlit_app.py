@@ -31,7 +31,14 @@ DEFAULTS = {"address": "", "type": "Apartment", "beds": 2, "baths": 1.0, "sqft":
 EXAMPLE = {"address": "12101 Research Pkwy, Orlando, FL 32826", "type": "Apartment",
            "beds": 2, "baths": 2.0, "sqft": 1050, "year": 2005, "asking": 1750}
 
-st.set_page_config(page_title="Orlando rent check", page_icon="🏠", layout="centered")
+SITE = "https://blongho.github.io/cap5937-project/"
+st.set_page_config(
+    page_title="Orlando Rent Estimator: Is That Rent Fair? | Orange County, FL", page_icon="🏠",
+    layout="centered",
+    menu_items={"About": "**Orlando rent estimator**: a free second opinion on the asking rent of an "
+                         "apartment, house, condo or townhouse in Orlando and Orange County, Florida. "
+                         f"[How it works]({SITE}) · [Source code]({REPO})",
+                "Report a bug": FEEDBACK})
 
 
 # Streamlit only watches app/, so a deploy or a merged model refresh changes code/, models/ and
@@ -145,9 +152,10 @@ def show_comparables(cp, loc, as_of):
 refresh_if_changed()
 for k, v in DEFAULTS.items():
     st.session_state.setdefault(k, v)
-st.title("Orlando rent check")
-st.markdown("Get a **second opinion** on a rent in Orange County, Florida. Enter a place you're looking "
-            "at and see what similar rentals were listed for in December 2026, and why.")
+st.title("Orlando rent estimator")
+st.markdown("Is that rent fair? Get a **second opinion** on a rent in Orlando and the rest of Orange "
+            "County, Florida. Enter a place you're looking "
+            "at and see what similar rentals are listed for, and why.")
 
 if st.button("Fill in an example", type="secondary"):
     st.session_state.update(EXAMPLE)
@@ -254,4 +262,4 @@ with st.expander("How this works and its limits"):
   its location.
 """)
 st.caption(f"Listing data: RentCast API. Built as a CAP5937 Applied Machine Learning project · "
-           f"[Source code]({REPO}) · [Tell me if it was way off]({FEEDBACK})")
+           f"[How it works]({SITE}) · [Source code]({REPO}) · [Tell me if it was way off]({FEEDBACK})")

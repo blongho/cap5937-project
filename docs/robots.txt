@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://blongho.github.io/cap5937-project/sitemap.xml

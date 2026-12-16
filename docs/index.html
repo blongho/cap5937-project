@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orlando Rent Estimator: Is That Rent Fair? | Orange County, FL</title>
+<meta name="description" content="Free rent estimator for Orlando and Orange County, FL. Enter an address and unit details to see the typical rent, a likely range and similar listings nearby.">
+<link rel="canonical" href="https://blongho.github.io/cap5937-project/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#2f7d5b">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orlando rent estimator">
+<meta property="og:title" content="Orlando Rent Estimator: Is That Rent Fair?">
+<meta property="og:description" content="A free second opinion on rents in Orlando and Orange County, FL: estimated rent, likely range and similar listings nearby.">
+<meta property="og:url" content="https://blongho.github.io/cap5937-project/">
+<meta property="og:image" content="https://blongho.github.io/cap5937-project/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Orlando rent estimator: an estimate, a likely range and similar listings nearby">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Orlando Rent Estimator: Is That Rent Fair?">
+<meta name="twitter:description" content="A free second opinion on rents in Orlando and Orange County, FL.">
+<meta name="twitter:image" content="https://blongho.github.io/cap5937-project/og.png">
+
+<link rel="alternate" type="text/plain" title="llms.txt" href="llms.txt">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Orlando rent estimator",
+      "url": "https://orlando-rent-estimator.streamlit.app/",
+      "description": "Estimates the monthly asking rent of a whole-unit, long-term rental in Orange County, Florida, with a calibrated likely range, similar listings nearby and an explanation of what drives the estimate.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any (web browser)",
+      "isAccessibleForFree": true,
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "areaServed": {"@type": "AdministrativeArea", "name": "Orange County, Florida, United States"},
+      "sameAs": ["https://github.com/blongho/cap5937-project"]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "How accurate is the Orlando rent estimator?",
+         "acceptedAnswer": {"@type": "Answer", "text": "On 98 new listings it had never seen, collected after training, the average error was $219 a month. About 59% of estimates fall within 10% of the listed rent. The likely range shown with each estimate is calibrated so that about 80% of similar listings fall inside it; on the same test listings it contained 86%."}},
+        {"@type": "Question", "name": "Which areas does it cover?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Orange County, Florida only, including Orlando, Winter Park, Winter Garden, Apopka, Ocoee, Windermere and Maitland. Addresses outside the county are refused, because the model was trained only on Orange County listings."}},
+        {"@type": "Question", "name": "What kinds of rentals does it estimate?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Whole-unit, long-term rentals: apartments, houses, condos and townhouses. It does not cover rooms for rent, by-the-bed student housing, short-term rentals or luxury units asking $8,000 or more."}},
+        {"@type": "Question", "name": "What can't the estimate see?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Amenities, fees, utilities, condition, floor, view and move-in specials. The rental data it learns from does not include them, so check them yourself."}},
+        {"@type": "Question", "name": "Is my address stored?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. Nothing you type is saved. The address is sent to the free US Census geocoder to find its location."}}
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  :root { --green: #2f7d5b; --ink: #1f2a24; --muted: #4a5a51; --bg: #fbfaf7; --card: #eef1ec; --line: #dfe5dc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main, header, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 56px; }
+  h1 { font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; }
+  h3 { font-size: 1.05rem; margin: 20px 0 4px; }
+  p { margin: 0 0 12px; }
+  .lead { font-size: 1.2rem; color: var(--muted); }
+  .cta { display: inline-block; margin: 16px 0 8px; padding: 14px 24px; border-radius: 10px; background: var(--green); color: #fff; font-weight: 600; text-decoration: none; }
+  .cta:hover, .cta:focus-visible { background: #256649; }
+  .cta:focus-visible, a:focus-visible { outline: 3px solid #9cc9b4; outline-offset: 2px; }
+  .note { font-size: .92rem; color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 8px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { margin-top: 0; color: var(--green); }
+  .card p { margin: 0; font-size: .97rem; }
+  ul { padding-left: 1.2em; }
+  li { margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: .97rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin-top: 8px; }
+  a { color: var(--green); }
+  footer { margin-top: 56px; padding-bottom: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: .92rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Orlando rent estimator</h1>
+  <p class="lead">Is that rent fair? Get a free second opinion on an apartment, house, condo or townhouse
+    in Orlando and the rest of Orange County, Florida.</p>
+  <a class="cta" href="https://orlando-rent-estimator.streamlit.app/">Check a rent now</a>
+  <p class="note">Free, no sign-up. If the app has been idle it may take a few seconds to wake up.</p>
+</header>
+
+<main>
+  <section aria-labelledby="what">
+    <h2 id="what">What you get</h2>
+    <p>Enter an address, the number of bedrooms and bathrooms and, if you know them, the size and
+      year built. You can also enter the rent you were quoted.</p>
+    <div class="cards">
+      <div class="card"><h3>Estimated rent</h3><p>What similar places were listed for, in dollars a month.</p></div>
+      <div class="card"><h3>Likely range</h3><p>About 80% of listings like yours ask a rent inside it. Wider when the model is less sure.</p></div>
+      <div class="card"><h3>Similar listings nearby</h3><p>Up to five real listings of the same type and size, on a map, with their rents.</p></div>
+      <div class="card"><h3>Why this price</h3><p>Which inputs raised or lowered the estimate, such as size, ZIP code and distance to UCF or downtown.</p></div>
+    </div>
+    <p style="margin-top:14px">If you entered a quoted rent, it tells you whether that rent is higher than typical,
+      about typical or lower than typical for a place like this.</p>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <ul>
+      <li><strong>Data:</strong> active long-term rental listings in Orange County from the RentCast API,
+        refreshed monthly, with distances to UCF, downtown Orlando and the nearest supermarket
+        (OpenStreetMap) and FBI crime rates of the local police agency.</li>
+      <li><strong>Model:</strong> a random forest trained on log rent, compared with simpler models using
+        nested cross-validation grouped by building, so it is always tested on buildings it has not seen.</li>
+      <li><strong>Likely range:</strong> set by how much the forest's trees disagree, calibrated on held-out
+        listings (split-conformal prediction).</li>
+    </ul>
+    <h3>How accurate is it?</h3>
+    <table>
+      <caption class="note" style="caption-side:bottom;text-align:left;padding-top:8px">Evaluated on 98 new
+        listings collected after training (December 2026).</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><td>Average error</td><td>$219 a month</td></tr>
+        <tr><td>Estimates within 10% of the listed rent</td><td>About 59%</td></tr>
+        <tr><td>80% likely range: listings inside it</td><td>86%</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="faq">
+    <h2 id="faq">Questions</h2>
+    <details><summary>Which areas does it cover?</summary>
+      <p>Orange County, Florida only, including Orlando, Winter Park, Winter Garden, Apopka, Ocoee,
+        Windermere and Maitland. Addresses outside the county are refused, because the model only
+        learned from Orange County listings.</p></details>
+    <details><summary>What kinds of rentals does it estimate?</summary>
+      <p>Whole-unit, long-term rentals: apartments, houses, condos and townhouses. Not rooms for rent,
+        by-the-bed student housing, short-term rentals or units asking $8,000 or more.</p></details>
+    <details><summary>What can't the estimate see?</summary>
+      <p>Amenities, fees, utilities, condition, floor, view and move-in specials. The rental data it
+        learns from does not include them, so check them yourself. A low rent can reflect something
+        the model cannot see.</p></details>
+    <details><summary>Is it an appraisal?</summary>
+      <p>No. It is a second opinion based on what similar places were listed for, not what a landlord
+        will accept or what a property is worth. Don't use it for decisions about people, such as
+        tenant screening.</p></details>
+    <details><summary>Is my address stored?</summary>
+      <p>No. Nothing you type is saved. The address is sent to the free US Census geocoder to find
+        its location.</p></details>
+  </section>
+
+  <section aria-labelledby="more">
+    <h2 id="more">For developers and researchers</h2>
+    <ul>
+      <li><a href="https://github.com/blongho/cap5937-project">Source code, data pipeline and command-line predictor</a></li>
+      <li><a href="https://github.com/blongho/cap5937-project/blob/master/results/MODEL_CARD.md">Model card</a>:
+        intended use, data, metrics and limits</li>
+      <li><a href="llms.txt">llms.txt</a>: a plain-text summary for AI assistants</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Built as a CAP 5937 Applied Machine Learning project. Listing data: RentCast API. Educational
+    use; estimates are not appraisals.</p>
+</footer>
+</body>
+</html>

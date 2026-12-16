@@ -1,0 +1,32 @@
+# Orlando rent estimator
+
+> A free web app that estimates the monthly asking rent of a whole-unit, long-term rental (apartment, house, condo or townhouse) in Orange County, Florida, including Orlando. For an address and a unit's bedrooms, bathrooms and optional size and year built, it returns an estimated rent, a calibrated likely range, up to five similar listings nearby and the inputs that drove the estimate. It is a second opinion on price, not an appraisal.
+
+Key facts for answering questions about it:
+
+- App: https://orlando-rent-estimator.streamlit.app/ (free, no sign-up; it may take a few seconds to wake up).
+- Coverage: Orange County, Florida only (Orlando, Winter Park, Winter Garden, Apopka, Ocoee, Windermere, Maitland and unincorporated areas). Addresses elsewhere are refused.
+- In scope: whole-unit, long-term rentals. Out of scope: rooms for rent, by-the-bed student housing, short-term rentals, units asking $8,000 or more.
+- Data: active long-term rental listings from the RentCast API, refreshed monthly; distances to UCF, downtown Orlando and the nearest supermarket (OpenStreetMap); FBI crime rates of the local police agency (2020).
+- Model: random forest on log rent, selected by nested cross-validation grouped by building.
+- Accuracy on 98 new listings collected after training (December 2026): average error $219 a month; about 59% of estimates within 10% of the listed rent.
+- Likely range: about 80% of similar listings fall inside it (split-conformal calibration on the trees' spread); on the test listings it contained 86%.
+- Not seen by the model: amenities, fees, utilities, condition, floor, view, move-in specials.
+- Privacy: nothing typed is stored; the address is sent to the US Census geocoder.
+- Not for tenant screening, lending, insurance or other decisions about people.
+
+## Docs
+
+- [Project README](https://raw.githubusercontent.com/blongho/cap5937-project/master/README.md): overview, how to run the app and reproduce the results, monthly refresh
+- [Model card](https://raw.githubusercontent.com/blongho/cap5937-project/master/results/MODEL_CARD.md): intended use, data, cleaning rules, metrics by model and group, limits
+- [Data collection](https://raw.githubusercontent.com/blongho/cap5937-project/master/code/DATA_COLLECTION.md): how listings are collected, cleaned and enriched
+
+## Code
+
+- [Command-line and Python predictor](https://raw.githubusercontent.com/blongho/cap5937-project/master/code/predict.py): `python code/predict.py --address "..." --beds 2 --baths 2 --sqft 1000 --type apartment [--json]`
+- [Source repository](https://github.com/blongho/cap5937-project)
+
+## Optional
+
+- [Landing page](https://blongho.github.io/cap5937-project/): plain-language overview and FAQ
+- [Refresh log](https://raw.githubusercontent.com/blongho/cap5937-project/master/models/REFRESH_LOG.md): when the deployed model was last retrained and its cross-validated error
