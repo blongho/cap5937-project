@@ -14,7 +14,9 @@ Run every command from the project folder (the one that holds `code/` and `data/
 3. `pip install -r code/requirements.txt`
 
 RentCast bills automatically past 50 requests, so the script logs every call in
-`data/rentcast/request_log.csv` and **stops at 40 calls a month** (`RENTCAST_REQUEST_BUDGET`).
+`data/rentcast/request_log.csv` and **stops at 40 calls per billing period** (`RENTCAST_REQUEST_BUDGET`;
+the period starts on `RENTCAST_BILLING_DAY`, the 8th by default, in UTC). The log only sees calls made
+from this computer: the monthly refresh on GitHub uses about 16 more.
 Only one run can execute at a time. Every tunable value is an environment variable listed in
 `.env.example` in the project folder.
 

@@ -57,8 +57,9 @@ listed in [.env.example](.env.example).
 
 ## Keeping the model current
 
-[.github/workflows/refresh-model.yml](.github/workflows/refresh-model.yml) runs on the 1st of
-each month: it pulls the listings again (about 16 of RentCast's 50 free monthly calls), retrains
+[.github/workflows/refresh-model.yml](.github/workflows/refresh-model.yml) runs on the 10th of
+each month, two days after RentCast's billing period resets on the 8th, at most once per billing
+period: it pulls the listings again (about 16 of the free plan's 50 calls per period), retrains
 the random forest with the same settings ([code/refresh.py](code/refresh.py)), and opens a pull
 request only if the cross-validated error is within 10% of the current model's. Merging it
 updates the live app. It needs the repository secret `RENTCAST_API_KEY` and permission for

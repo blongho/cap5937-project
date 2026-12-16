@@ -16,19 +16,22 @@ Only one run may execute at a time (data/rentcast/run.lock), so the budget can't
 
 Tunable values come from environment variables (see .env.example in the project folder).
 """
+import calendar
 import json
 import os
 import re
 import sys
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 import requests
 
 URL = "https://api.rentcast.io/v1/listings/rental/long-term"
-REQUEST_BUDGET = int(os.environ.get("RENTCAST_REQUEST_BUDGET", 40))   # free plan: 50/month
+REQUEST_BUDGET = int(os.environ.get("RENTCAST_REQUEST_BUDGET", 40))   # free plan: 50 per billing period
+# Day of the month RentCast's billing period starts (UTC); see the plan's billing emails.
+BILLING_DAY = int(os.environ.get("RENTCAST_BILLING_DAY", 8))
 PAGE = int(os.environ.get("RENTCAST_PAGE_SIZE", 500))                 # API maximum is 500
 RADIUS_MI = float(os.environ.get("RENTCAST_RADIUS_MI", 25))           # covers Orange County
 MAX_CALLS_TRAIN = int(os.environ.get("RENTCAST_MAX_CALLS_TRAIN", 25))
@@ -51,27 +54,53 @@ SUFFIX = {"street": "st", "avenue": "ave", "boulevard": "blvd", "drive": "dr", "
 
 
 # ---------------------------------------------------------------- API calls with a hard budget
-def calls_this_month():
+def period_start(now=None):
+    """Start (UTC) of the RentCast billing period containing now: the latest BILLING_DAY."""
+    now = now or datetime.now(timezone.utc)
+    y, m = now.year, now.month
+    if now.day < BILLING_DAY:
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return datetime(y, m, min(BILLING_DAY, calendar.monthrange(y, m)[1]), tzinfo=timezone.utc)
+
+
+def _as_utc(stamp):
+    t = datetime.fromisoformat(str(stamp).strip())
+    return (t if t.tzinfo else t.astimezone()).astimezone(timezone.utc)   # old rows: local time
+
+
+def _calls_since_start(lines):
+    start = period_start()
+    n = 0
+    for line in lines:
+        stamp = line.split(",", 1)[0]
+        try:
+            n += _as_utc(stamp) >= start
+        except ValueError:          # header or a malformed row
+            continue
+    return n
+
+
+def calls_this_period():
     if not LOG.exists():
         return 0
-    log = pd.read_csv(LOG)
-    return int(log.time.str[:7].eq(datetime.now().strftime("%Y-%m")).sum())
+    with LOG.open() as f:
+        return _calls_since_start(f)
 
 
 def request_page(params, key):
-    """Both collection commands use the same local monthly request budget."""
+    """Both collection commands share one local request budget per RentCast billing period."""
     import fcntl
     LOG.parent.mkdir(parents=True, exist_ok=True)
     with LOG.open("a+") as log:
         fcntl.flock(log, fcntl.LOCK_EX)
         log.seek(0)
-        month = datetime.now().strftime("%Y-%m")
-        if sum(line.startswith(month) for line in log) >= REQUEST_BUDGET:
-            raise ValueError(f"Local monthly request budget reached ({REQUEST_BUDGET}).")
+        if _calls_since_start(log) >= REQUEST_BUDGET:
+            raise ValueError(f"Request budget reached: {REQUEST_BUDGET} calls since "
+                             f"{period_start():%Y-%m-%d}, the start of this RentCast billing period.")
         log.seek(0, 2)
         if log.tell() == 0:
             log.write("time,offset,status,rows\n")
-        timestamp = datetime.now().isoformat(timespec="seconds")
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         status, rows = "request failed", 0
         try:
             response = requests.get(URL, params=params,
@@ -99,9 +128,9 @@ def fetch_all(tag, max_calls, days_old=0):
     RAW.mkdir(parents=True, exist_ok=True)
     offset, total, files = 0, None, []
     while total is None or offset < total:
-        used = calls_this_month()
+        used = calls_this_period()
         if used >= REQUEST_BUDGET or len(files) >= max_calls:
-            print(f"stopping: {used} calls used this month (budget {REQUEST_BUDGET}), "
+            print(f"stopping: {used} calls used since {period_start():%Y-%m-%d} (budget {REQUEST_BUDGET}), "
                   f"{len(files)} this run (max {max_calls})")
             break
         params = {"latitude": CENTER[0], "longitude": CENTER[1], "radius": RADIUS_MI,

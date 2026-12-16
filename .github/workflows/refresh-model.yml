@@ -1,4 +1,4 @@
-# Monthly model refresh: pull new RentCast listings, retrain with the same settings, check the
+# Model refresh, once per RentCast billing period: pull new RentCast listings, retrain with the same settings, check the
 # error, and open a pull request with the new data and model. Nothing goes live until you merge
 # it (Streamlit Community Cloud then redeploys the app). See code/refresh.py.
 #
@@ -7,8 +7,11 @@
 # - Settings > Actions > General > Workflow permissions: allow GitHub Actions to create pull requests.
 #
 # Optional repository variables (Settings > Secrets and variables > Actions > Variables):
-# - REFRESH_MAX_RUNS_PER_MONTH  default 1: runs allowed per calendar month. Each pull uses about
-#   16 of the RentCast free plan's 50 monthly calls; a manual run with "force" ignores this.
+# - RENTCAST_BILLING_DAY        default 8: day of the month (1-28, UTC) the RentCast billing
+#   period starts; it is in RentCast's usage emails. The schedule below runs 2 days after it.
+# - REFRESH_MAX_RUNS_PER_PERIOD default 1: runs allowed per billing period. Each pull uses about
+#   16 of the free plan's 50 calls per period, and calls from your own computer count too; a
+#   manual run with "force" ignores this limit.
 # - REFRESH_MIN_ROWS            default 2000: usable listings needed to accept a pull.
 # - REFRESH_MAX_WORSE_PCT       default 10: allowed rise in CV MAE over the current model, in %.
 # - RENTCAST_MAX_CALLS_TRAIN    default 25: most API calls one pull may make.
@@ -16,11 +19,13 @@ name: Refresh model
 
 on:
   schedule:
-    - cron: "0 9 1 * *"        # 09:00 UTC on the 1st of each month
+    # 09:00 UTC on the 10th: 2 days after the billing period resets on the 8th. If your billing
+    # day differs, set RENTCAST_BILLING_DAY and move this to a day or two after it.
+    - cron: "0 9 10 * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Run even if this month's run limit is reached (uses RentCast calls)"
+        description: "Run even if this billing period's run limit is reached (may cost overage fees)"
         type: boolean
         default: false
 
@@ -41,20 +46,26 @@ jobs:
       REFRESH_MIN_ROWS: ${{ vars.REFRESH_MIN_ROWS || '2000' }}
       REFRESH_MAX_WORSE_PCT: ${{ vars.REFRESH_MAX_WORSE_PCT || '10' }}
       RENTCAST_MAX_CALLS_TRAIN: ${{ vars.RENTCAST_MAX_CALLS_TRAIN || '25' }}
-      MAX_RUNS: ${{ vars.REFRESH_MAX_RUNS_PER_MONTH || '1' }}
+      MAX_RUNS: ${{ vars.REFRESH_MAX_RUNS_PER_PERIOD || '1' }}
+      RENTCAST_BILLING_DAY: ${{ vars.RENTCAST_BILLING_DAY || '8' }}
     steps:
-      - name: Check this month's run limit
+      - name: Check this billing period's run limit
         if: ${{ !inputs.force }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          month=$(date -u +%Y-%m)
+          day=$(printf %02d "$RENTCAST_BILLING_DAY")
+          if [ "$(date -u +%d)" -ge "$day" ]; then
+            start="$(date -u +%Y-%m)-$day"
+          else
+            start="$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)-$day"
+          fi
           done=$(gh run list -R "$GITHUB_REPOSITORY" --workflow refresh-model.yml --limit 50 \
-                   --json databaseId,createdAt,status \
-                   --jq "[.[] | select(.createdAt | startswith(\"$month\")) | select(.databaseId != $GITHUB_RUN_ID)] | length")
-          echo "runs this month before this one: $done (limit $MAX_RUNS)"
+                   --json databaseId,createdAt \
+                   --jq "[.[] | select(.createdAt >= \"$start\") | select(.databaseId != $GITHUB_RUN_ID)] | length")
+          echo "runs since $start (start of this billing period) before this one: $done (limit $MAX_RUNS)"
           if [ "$done" -ge "$MAX_RUNS" ]; then
-            echo "::error::Run limit reached for $month; run manually with 'force' to override."
+            echo "::error::Run limit reached for the billing period starting $start; run manually with 'force' to override (may cost overage fees)."
             exit 1
           fi
 
