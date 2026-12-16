@@ -30,7 +30,9 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import comparables  # noqa: E402  (similar listings from the training data)
 import enrich  # noqa: E402  (distances, supermarkets, agency + crime)
+import intervals  # noqa: E402  (calibrated per-estimate ranges)
 import rent_models  # noqa: E402,F401  (custom estimators the saved model may use)
 
 ROOT = HERE.parent
@@ -48,6 +50,7 @@ MAX_BEDS = int(os.getenv("PREDICT_MAX_BEDS", 6))
 MAX_BATHS = float(os.getenv("PREDICT_MAX_BATHS", 6))
 MIN_SQFT = float(os.getenv("PREDICT_MIN_SQFT", 150))
 MAX_SQFT = float(os.getenv("PREDICT_MAX_SQFT", 6000))
+RANGE_LEVEL = float(os.getenv("PREDICT_RANGE_LEVEL", 0.8))   # share of similar listings inside the range
 
 LABELS = {"beds": "bedrooms", "baths": "bathrooms", "sqft": "living area (sq ft)",
           "sqft_missing": "sq ft not given", "year_built": "year built", "lot_size": "lot size (sq ft)",
@@ -73,6 +76,29 @@ class InputError(ValueError):
 def load_model():
     meta = json.loads(META_PATH.read_text())
     return joblib.load(MODEL_PATH), meta
+
+
+@lru_cache(maxsize=1)
+def load_interval():
+    """Range calibration for the saved model, or None if missing or made for another model."""
+    try:
+        cal = json.loads(intervals.INTERVAL_PATH.read_text())
+    except (OSError, ValueError):
+        return None
+    return cal if cal.get("model_sha256") == intervals.file_sha256(MODEL_PATH) else None
+
+
+def rent_range(X, est, meta):
+    """(low, high, how) for one row: calibrated if possible, else +/- the CV error."""
+    cal = load_interval()
+    model, _ = load_model()
+    if cal:
+        try:
+            lo, hi = intervals.interval(model, X, cal, RANGE_LEVEL)
+            return float(lo[0]), float(hi[0]), "calibrated"
+        except (AttributeError, KeyError, ValueError):   # not a random forest
+            pass
+    return est - meta["cv_mae"], est + meta["cv_mae"], "cv_mae"
 
 
 # ---------- location ----------
@@ -238,6 +264,7 @@ def predict_one(unit, top=TOP_N, explain=True):
     model, meta = load_model()
     row, X = feature_row(u, loc)
     est = float(model.predict(X)[0])
+    lo, hi, how = rent_range(X, est, meta)
     r = row.iloc[0]
     out = {"input": {k: v for k, v in u.items() if v is not None},
            "location": {**loc, "police_agency": r.agency,
@@ -247,14 +274,20 @@ def predict_one(unit, top=TOP_N, explain=True):
                         "dist_downtown_km": round(float(r.dist_downtown_km), 1),
                         "dist_grocery_km": round(float(r.dist_grocery_km), 2)},
            "estimate": _round5(est),
+           "range": {"low": _round5(lo), "high": _round5(hi), "method": how,
+                     "level": RANGE_LEVEL if how == "calibrated" else None},
            "typical_error": {"mae": round(meta["cv_mae"]), "within_10pct": meta["cv_within_10pct"]},
-           "model": meta["model"], "trained_on": meta["trained_on"]}
+           "model": meta["model"], "trained_on": meta["trained_on"],
+           "data_as_of": meta.get("data_as_of") or comparables.data_as_of()}
     if u["asking_rent"] is not None:
         diff = u["asking_rent"] - est
-        label = ("well above estimate" if diff > meta["cv_mae"] else
-                 "well below estimate" if diff < -meta["cv_mae"] else "in line with estimate")
+        label = ("well above estimate" if u["asking_rent"] > hi else
+                 "well below estimate" if u["asking_rent"] < lo else "in line with estimate")
         out["asking"] = {"asking_rent": u["asking_rent"], "difference": round(diff),
                          "difference_pct": round(100 * diff / est, 1), "label": label}
+    comps = comparables.find(u, loc)
+    if comps is not None:
+        out["comparables"] = comps
     if explain and top > 0:
         out["contributions"], note = contributions(X, row, est, top)
         if note:
@@ -274,6 +307,7 @@ def predict_many(df, pause=GEOCODE_PAUSE_S):
             rows.append({"lat_used": loc["lat"], "lon_used": loc["lon"], "zip_used": loc["zip"],
                          "city_found": loc["city"], "matched_address": loc["matched_address"],
                          "police_agency": loc["police_agency"], "estimated_rent": p["estimate"],
+                         "range_low": p["range"]["low"], "range_high": p["range"]["high"],
                          **({"difference": p["asking"]["difference"],
                              "difference_pct": p["asking"]["difference_pct"],
                              "asking_label": p["asking"]["label"]} if "asking" in p else {}),
@@ -297,13 +331,29 @@ def show(p):
           f"property {loc['property_per_1000']:.2f} per 1,000)")
     print(f"Distances: UCF {miles_km(loc['dist_ucf_km'])}, downtown {miles_km(loc['dist_downtown_km'])}, "
           f"supermarket {miles_km(loc['dist_grocery_km'], 2)}")
-    e = p["typical_error"]
+    e, rg = p["typical_error"], p["range"]
     print(f"\nEstimated monthly rent: ${p['estimate']:,}")
+    if rg["method"] == "calibrated":
+        print(f"  likely range ${rg['low']:,}-${rg['high']:,} (about {rg['level']:.0%} of similar "
+              "listings fall in a range like this)")
+    else:
+        print(f"  range ${rg['low']:,}-${rg['high']:,} (± the typical error; run code/intervals.py "
+              "for per-estimate ranges)")
     print(f"  typical error ±${e['mae']}; about {e['within_10pct']:.0%} of estimates fall within 10% "
-          f"of the asking rent ({p['model']}, cross-validated)")
+          f"of the asking rent ({p['model']}, cross-validated); listings as of {p['data_as_of']}")
     if a:
         print(f"  asking ${a['asking_rent']:,.0f}: {a['difference']:+,} ({a['difference_pct']:+.1f}%) "
               f"vs estimate, {a['label']}")
+    cp = p.get("comparables")
+    if cp and cp["listings"]:
+        note = ", bedrooms ±1" if cp["beds_relaxed"] else ""
+        print(f"\nSimilar listings within {cp['radius_mi']:g} mi{note} (median ${cp['median_rent']:,}):")
+        for x in cp["listings"]:
+            size = f"{x['sqft']:,} sq ft" if x["sqft"] else "sq ft n/a"
+            print(f"  ${x['rent']:>6,}  {x['beds']} bd / {x['baths']:g} ba, {size:<12} "
+                  f"{x['dist_mi']:>4} mi  {x['address']}")
+    elif cp:
+        print(f"\nNo similar listings within {cp['radius_mi']:g} mi.")
     c = p.get("contributions")
     if c:
         print(f"\nTop contributions (approx. $, vs a baseline of ${c['baseline_rent']:,}):")

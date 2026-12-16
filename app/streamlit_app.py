@@ -27,7 +27,7 @@ FEEDBACK = f"{REPO}/issues/new?title=Rent%20check%20feedback&labels=feedback"
 TYPES = {"Apartment": "apartment", "House": "house", "Condo": "condo", "Townhouse": "townhouse"}
 DEFAULTS = {"address": "", "type": "Apartment", "beds": 2, "baths": 1.0, "sqft": None, "year": None,
             "asking": None}
-EXAMPLE = {"address": "4000 Central Florida Blvd, Orlando, FL 32816", "type": "Apartment",
+EXAMPLE = {"address": "12101 Research Pkwy, Orlando, FL 32826", "type": "Apartment",
            "beds": 2, "baths": 2.0, "sqft": 1050, "year": 2005, "asking": 1750}
 
 st.set_page_config(page_title="Orlando rent check", page_icon="🏠", layout="centered")
@@ -36,6 +36,8 @@ st.set_page_config(page_title="Orlando rent check", page_icon="🏠", layout="ce
 @st.cache_resource(show_spinner="Loading the model...")
 def warm_up():
     predict.load_model()
+    predict.load_interval()
+    predict.comparables.pool()
     return True
 
 
@@ -59,6 +61,49 @@ def contribution_chart(c):
                                         range=["#2f7d5b", "#c0563b"])),
         tooltip=[alt.Tooltip("feature:N", title="input"), alt.Tooltip("label:N", title="effect")])
     return bars.properties(height=alt.Step(34))
+
+
+UNIT_COLOR, COMP_COLOR = "#c0563b", "#2f7d5b"
+
+
+def nice_date(iso):
+    try:
+        return pd.Timestamp(iso).strftime("%b %-d, %Y")
+    except (ValueError, TypeError):
+        return str(iso)
+
+
+def show_comparables(cp, loc, as_of):
+    st.subheader("Similar listings nearby")
+    if not cp:
+        st.caption("Similar listings aren't available right now.")
+        return
+    rows = cp["listings"]
+    when = f" from the {nice_date(as_of)} listings pull" if as_of else ""
+    if not rows:
+        st.caption(f"No listings{when} matched this type, size and bedroom count within "
+                   f"{cp['radius_mi']:g} miles, so there's nothing close to compare with. "
+                   "Treat the estimate with extra care.")
+        return
+    beds = "bedrooms within one, " if cp["beds_relaxed"] else ""
+    st.caption(f"Real listings{when}: same type, {beds}similar size, within {cp['radius_mi']:g} miles, "
+               f"nearest first, one per building. Their median asking rent is **${cp['median_rent']:,}** "
+               f"(${cp['min_rent']:,} – ${cp['max_rent']:,}).")
+    df = pd.DataFrame(rows)
+    df["home"] = df.apply(lambda r: f"{r.beds} bd / {r.baths:g} ba", axis=1)
+    st.dataframe(df[["rent", "home", "sqft", "dist_mi", "address", "listed"]], hide_index=True,
+                 width="stretch",
+                 column_config={"rent": st.column_config.NumberColumn("Asking rent", format="$%d"),
+                                "home": "Beds / baths",
+                                "sqft": st.column_config.NumberColumn("Sq ft", format="%d"),
+                                "dist_mi": st.column_config.NumberColumn("Distance", format="%.1f mi"),
+                                "address": "Address",
+                                "listed": st.column_config.DateColumn("Listed")})
+    pts = pd.concat([pd.DataFrame({"lat": [loc["lat"]], "lon": [loc["lon"]], "color": [UNIT_COLOR],
+                                   "size": [70]}),
+                     df[["lat", "lon"]].assign(color=COMP_COLOR, size=45)])
+    st.map(pts, latitude="lat", longitude="lon", color="color", size="size")
+    st.caption("Red: the place you entered. Green: the similar listings. Asking rents, not signed leases.")
 
 
 # ---------- page ----------
@@ -105,29 +150,35 @@ if go:
         st.error(f"Something went wrong ({e.__class__.__name__}). Please try again in a minute.")
         st.stop()
 
-    loc, err = p["location"], p["typical_error"]["mae"]
-    lo, hi = p["estimate"] - err, p["estimate"] + err
+    loc, err, rg = p["location"], p["typical_error"]["mae"], p["range"]
     st.divider()
     m1, m2 = st.columns([1, 1])
     m1.metric("Estimated monthly rent", f"${p['estimate']:,}")
-    m2.metric("Typical range", f"${lo:,} – ${hi:,}",
-              help=f"The model's average error was ±${err} in cross-validation; about "
-                   f"{p['typical_error']['within_10pct']:.0%} of estimates were within 10% of the listed rent.")
+    if rg["method"] == "calibrated":
+        m2.metric("Likely range", f"${rg['low']:,} – ${rg['high']:,}",
+                  help=f"About {rg['level']:.0%} of listings like this one ask a rent inside a range like "
+                       "this. It is wider when the model is less sure: unusual units, or areas with few "
+                       "listings. Calibrated on held-out listings.")
+    else:
+        m2.metric("Typical range", f"${rg['low']:,} – ${rg['high']:,}",
+                  help=f"The model's average error was ±${err} in cross-validation.")
 
     a = p.get("asking")
     if a:
         diff, pct = a["difference"], a["difference_pct"]
         if a["label"].startswith("well above"):
             st.warning(f"**${a['asking_rent']:,.0f} is higher than typical** for a place like this: "
-                       f"${diff:,} ({pct:+.0f}%) above the estimate. Worth asking what's included, "
-                       "or comparing a few similar listings.")
+                       f"${diff:,} ({pct:+.0f}%) above the estimate and above the likely range. Worth "
+                       "asking what's included, or comparing the similar listings below.")
         elif a["label"].startswith("well below"):
             st.success(f"**${a['asking_rent']:,.0f} is lower than typical** for a place like this: "
-                       f"${-diff:,} ({pct:+.0f}%) below the estimate. Good sign, but check fees and "
-                       "condition, which this model can't see.")
+                       f"${-diff:,} ({pct:+.0f}%) below the estimate and below the likely range. Good "
+                       "sign, but check fees and condition, which this model can't see.")
         else:
             st.info(f"**${a['asking_rent']:,.0f} is about typical** for a place like this "
-                    f"({pct:+.0f}% vs the estimate, within the usual error).")
+                    f"({pct:+.0f}% vs the estimate, inside the likely range).")
+
+    show_comparables(p.get("comparables"), loc, p.get("data_as_of"))
 
     st.subheader("What drove this estimate")
     c = p.get("contributions")
@@ -145,22 +196,26 @@ if go:
         mk = predict.miles_km
         st.write(f"{mk(loc['dist_ucf_km'])} to UCF · {mk(loc['dist_downtown_km'])} to downtown Orlando · "
                  f"{mk(loc['dist_grocery_km'], 2)} to the nearest supermarket")
-        st.map(pd.DataFrame({"lat": [loc["lat"]], "lon": [loc["lon"]]}), zoom=11, size=60)
+        st.map(pd.DataFrame({"lat": [loc["lat"]], "lon": [loc["lon"]]}), zoom=11, size=60, color=UNIT_COLOR)
         st.caption("If this isn't the right spot, add the city and ZIP to the address.")
 
 st.divider()
-cv_mae = predict.load_model()[1]["cv_mae"]
+meta = predict.load_model()[1]
+cv_mae = meta["cv_mae"]
+as_of = nice_date(meta.get("data_as_of") or predict.comparables.data_as_of() or "2026-12-07")
 with st.expander("How this works and its limits"):
     st.markdown(f"""
 - **A second opinion, not a verdict.** The estimate is what similar rentals were *listed* for, not what
   a landlord will accept or what a place is worth.
-- **Orange County, FL only**, trained on about 3,500 whole-unit rental listings from December 2026.
+- **Orange County, FL only**, trained on {meta['training_rows']:,} whole-unit rental listings
+  collected {as_of}.
   Rooms for rent and by-the-bed student leases weren't included.
 - **What it can't see:** amenities, fees, utilities, condition, floor, view or move-in specials.
 - **Model:** random forest on log rent using size, beds, baths, type, year built, location (ZIP,
   distances to UCF, downtown and a supermarket) and FBI crime rates of the local police agency.
   Average error ±${cv_mae:.0f}/month in
-  cross-validation. Details in the [model card]({MODEL_CARD}).
+  cross-validation. The likely range comes from how much the forest's trees disagree, calibrated
+  on held-out listings. Details in the [model card]({MODEL_CARD}).
 - **Privacy:** nothing you type is saved. Your address is sent to the free US Census geocoder to find
   its location.
 """)

@@ -589,6 +589,16 @@ meta = {
 (MODELS / "model_meta.json").write_text(json.dumps(meta, indent=2, default=str))
 print(f"saved models/rent_model.joblib ({main_best})")
 
+# Per-estimate ranges for the web app and predict.py (models/interval.json, see code/intervals.py).
+# They need a random forest; for any other model predict.py falls back to +/- the CV MAE.
+try:
+    import intervals
+    intervals.INTERVAL_PATH.write_text(json.dumps(
+        intervals.calibrate(best[main_best], train, FEATURES, MODELS / "rent_model.joblib")))
+    print("saved models/interval.json (range calibration)")
+except (AttributeError, KeyError) as e:
+    print(f"range calibration skipped ({e.__class__.__name__}): predict.py will use +/- CV MAE")
+
 # %% [markdown]
 # ## Model card (results/MODEL_CARD.md)
 
